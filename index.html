@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>OMR Sheet and Answer Key Generator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&family=Noto+Sans+Devanagari:wght@400;700&family=Mukta:wght@400;700&family=Lora:wght@400;700&family=Merriweather:wght@400;700&family=Oswald:wght@400;700&family=Roboto+Slab:wght@400;700&family=Hind:wght@400;700&family=Playfair+Display:wght@400;700&family=Inter:wght@400;700&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{font:14px/1.4 Inter,system-ui,"Segoe UI","Nirmala UI","Noto Sans Devanagari",sans-serif;background:#0F172A;color:#F1F5F9;height:100vh;display:flex;flex-direction:column}
+body{font:14px/1.4 system-ui,"Segoe UI","Nirmala UI","Noto Sans Devanagari",sans-serif;background:#0F172A;color:#F1F5F9;height:100vh;display:flex;flex-direction:column}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#1E293B;border-bottom:1px solid #334155}
 input,select,button{font:inherit;color:inherit;background:#0F172A;border:1px solid #475569;border-radius:6px;padding:6px 10px}
 button{cursor:pointer}button.on,.primary{background:#2563EB;border-color:#2563EB;color:#fff}
@@ -26,7 +27,6 @@ label.chk{display:flex;gap:8px;align-items:center}
 #key{max-height:300px;overflow:auto;font-variant-numeric:tabular-nums}
 .k{display:flex;gap:5px;align-items:center;padding:2px}.k b{width:30px;text-align:right}
 .k button{width:30px;height:30px;padding:0;border-radius:50%}
-.ad>div{margin:0 10px 10px;height:90px;border:1px dashed #64748B;display:grid;place-items:center;color:#94A3B8;font-size:12px}
 .zoom{display:flex;gap:6px;justify-content:center;margin-bottom:12px}
 #pages{width:210mm;margin:0 auto}
 .sheet{position:relative;width:210mm;height:297mm;padding:10mm;background:#fff;color:#000;margin-bottom:6mm;overflow:hidden;font-variant-numeric:tabular-nums}
@@ -56,7 +56,7 @@ label.chk{display:flex;gap:8px;align-items:center}
 .qs{display:grid;border-top:.3mm solid #000;padding-top:2mm}
 .q{display:flex;align-items:center;justify-content:center;gap:1.4mm;height:5.2mm;font-size:3mm}
 .q b{width:6mm;text-align:right}
-.foot{position:absolute;bottom:0;left:8mm;right:8mm;text-align:center;font-size:2.8mm;color:#444}
+.foot{display:flex;align-items:center;justify-content:center;gap:2mm;position:absolute;bottom:0;left:8mm;right:8mm;text-align:center;font-size:2.8mm;color:#444}
 .wm{position:absolute;top:48%;left:0;right:0;text-align:center;transform:rotate(-35deg);font-size:16mm;font-weight:700;color:rgba(0,0,0,.08);pointer-events:none;overflow-wrap:anywhere}
 #msg{width:100%;color:#FCA5A5;font-size:13px}#msg:empty{display:none}#msg a{color:#93C5FD;margin:0 8px}#key,.qs{touch-action:manipulation}.key .qs .b{cursor:pointer}
 @media screen and (max-width:760px){body{height:100vh;height:100dvh}input,select{font-size:16px}.app{flex-direction:column}aside{width:100%;max-height:55%;border-bottom:2px solid #2563EB}}
@@ -68,13 +68,19 @@ dialog .body{padding:16px}
 @media print{
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html,body{display:block;height:auto;overflow:visible;background:#fff}
-header,aside,.zoom,.ad,dialog{display:none!important}
+header,aside,.zoom,dialog{display:none!important}
 .app,main{display:block;overflow:visible;padding:0;height:auto}
 #pages{width:190mm;zoom:1!important;margin:0}
 .sheet{width:190mm;height:276mm;padding:0;margin:0;overflow:visible;break-after:page;break-inside:avoid}
 .sheet:last-child{break-after:auto}
 }
-</style>
+fieldset{border:0;display:grid;gap:8px}fieldset:disabled{opacity:.5}
+#pro{inset:0;margin:auto;width:min(340px,94vw);height:max-content;max-height:90dvh}
+main.scanning :is(.zoom,#pages){display:none}
+#scan{display:grid;gap:10px;max-width:700px;margin:auto}#scan[hidden]{display:none}#sres{overflow-x:auto}#scan table{border-collapse:collapse;width:100%}#scan :is(td,th){border:1px solid #64748B;padding:4px;text-align:center}#scan td input{width:90px}
+.foot img{width:13mm;height:13mm}
+@media print{#scan{display:none!important}main.scanning #pages{display:block}body.pres{color:#000}body.pres #pages{display:none}body.pres #scan{display:grid!important}body.pres :is(#sfile,.row,#scan label,#scan details){display:none}body.pres :is(input,select){color:#000;background:#fff;border:0}}
+</style><style id="pagecss"></style>
 </head>
 <body>
 <noscript><p style="padding:16px;background:#B91C1C;color:#fff">Buttons yahan kaam nahin karenge. Is file ko Chrome browser mein kholiye.</p></noscript>
@@ -83,7 +89,7 @@ header,aside,.zoom,.ad,dialog{display:none!important}
 <input id="title" data-k="title" aria-label="Exam title">
 <button data-view="omr">OMR Sheet</button><button data-view="key">Answer Key</button>
 <button id="reset">Reset</button>
-<button id="csv">Key CSV</button><button id="txt">Key TXT</button>
+<button id="xls">Excel (Pro)</button><button id="scanbtn">Scan Filled OMR (Beta)</button><button id="probtn">Unlock Pro</button>
 <button id="print" class="primary">Print</button>
 <button id="pdf" class="primary">Download PDF</button>
 <div id="msg" role="status"></div>
@@ -96,17 +102,17 @@ header,aside,.zoom,.ad,dialog{display:none!important}
 <label>Exam title<input data-k="title"></label>
 <label>Subject<select class="sub"></select><input data-k="subject" placeholder="Type subject name" aria-label="Custom subject" maxlength="60"></label>
 <label>Date<input type="date" data-k="date"></label>
-<label>Duration<input data-k="duration"></label>
+<label>Duration<select class="dur"></select><input type="number" min="1" class="durc" placeholder="Minutes" aria-label="Custom minutes"></label>
 <label>Maximum marks<input type="number" min="0" data-k="marks"></label>
-<label>Logo (under 1 MB)<input type="file" id="logo" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"></label>
-<button id="nologo">Remove logo</button>
 </div></details>
 <details open><summary>OMR structure</summary><div class="body">
 <label>Questions (10 to 200)<input type="number" min="10" max="200" data-k="n"></label>
-<label>Options per question<select data-k="opts"><option value="4">4 (A to D)</option><option value="5">5 (A to E)</option></select></label>
+<label>Options per question<select data-k="opts"><option value="3">3 (A to C)</option><option value="4">4 (A to D)</option><option value="5">5 (A to E)</option></select></label>
 <label>Columns<select data-k="cols"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
-<label>Roll number digits<select data-k="digits"><option>4</option><option>6</option><option>8</option><option>10</option></select></label>
+<label>Roll number digits<select data-k="digits"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
 <label>Sheet language<select data-k="lang"><option value="en">English</option><option value="hi">Hindi</option><option value="bi">Bilingual</option></select></label>
+<label>Page size<select data-k="page"><option value="a4">A4</option><option value="a5">A5</option></select></label>
+<label>Signature<select data-k="sig"><option value="both">Both</option><option value="inv">Invigilator only</option><option value="stu">Student only</option></select></label>
 <label class="chk"><input type="checkbox" data-k="name">Name</label>
 <label class="chk"><input type="checkbox" data-k="father">Father’s Name</label>
 <label class="chk"><input type="checkbox" data-k="cls">Class</label>
@@ -119,18 +125,25 @@ header,aside,.zoom,.ad,dialog{display:none!important}
 <div class="row"><button id="clear">Clear all</button><button id="rand">Random test fill</button></div>
 <small id="count"></small><div id="key"></div>
 </div></details>
-<details><summary>Branding and footer</summary><div class="body">
-<label class="chk"><input type="checkbox" data-k="footer">Show “Generated with Free OMR Tool”</label>
-<label class="chk"><input type="checkbox" data-k="pro">Pro mode preview</label>
-<label>Watermark text (Pro mode)<input data-k="wm" maxlength="30"></label>
-</div></details>
-<details class="ad"><summary>Advertisement slot 1</summary><div>Ad placeholder 300 × 90</div></details>
+<details><summary>Pro features</summary><div class="body"><fieldset id="pf">
+<label>Logo (under 1 MB)<input type="file" id="logo" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"></label>
+<button id="nologo">Remove logo</button>
+<label class="chk"><input type="checkbox" data-k="footer">Show footer QR</label>
+<label>Watermark text<input data-k="wm" maxlength="30"></label>
+<label>Institute name font<select data-k="font"><option value="">Default</option><option>Poppins</option><option>Noto Sans Devanagari</option><option>Mukta</option><option>Lora</option><option>Merriweather</option><option>Oswald</option><option>Roboto Slab</option><option>Hind</option><option>Playfair Display</option><option>Inter</option></select></label>
+<label>Question paper set<select data-k="set"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+</fieldset></div></details>
 <button id="gen" class="primary">Generate sheet</button>
 </aside>
 <main>
 <div class="zoom"><button data-zoom="fit">Fit</button><button data-zoom="0.75">75%</button><button data-zoom="1">100%</button></div>
 <div id="pages"></div>
-<details class="ad"><summary>Advertisement slot 2</summary><div>Ad placeholder, responsive banner</div></details>
+<section id="scan" hidden><h2>Scan Filled OMR (Beta)</h2><b id="quota"></b>
+<small>Keep the same settings used for printing. Upload a straight, well-lit photo showing all 4 corner squares. Always check the results.</small>
+<label>Answer key set<select id="sset"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+<label>Sheet page number<input type="number" id="spage" min="1" value="1"></label>
+<input type="file" id="sfile" accept="image/*" multiple><div id="sres"></div>
+<div class="row"><button id="sxls">Excel summary (Pro)</button><button id="sprint">Print summary</button></div></section>
 </main>
 </div>
 <dialog id="start" aria-labelledby="st"><form method="dialog" class="body">
@@ -141,27 +154,43 @@ header,aside,.zoom,.ad,dialog{display:none!important}
 <label>Exam title<input data-k="title"></label>
 <label>Subject<select class="sub"></select><input data-k="subject" placeholder="Type subject name" aria-label="Custom subject" maxlength="60"></label>
 <label>Date<input data-k="date" type="date"></label>
-<label>Duration<input data-k="duration"></label>
+<label>Duration<select class="dur"></select><input type="number" min="1" class="durc" placeholder="Minutes" aria-label="Custom minutes"></label>
 <label>Maximum marks<input data-k="marks" type="number" min="0"></label>
 <label>Questions (10 to 200)<input data-k="n" type="number" min="10" max="200"></label>
 <label>Sheet language<select data-k="lang"><option value="en">English</option><option value="hi">Hindi</option><option value="bi">Bilingual</option></select></label>
 <button type="button" id="deftext">Restore default text</button>
 <button class="primary">Generate sheet</button>
 </form></dialog>
+<dialog id="pro"><div class="body"><h2>Upgrade to Pro</h2><p id="why"></p><p>Logo, footer removal, watermark, Excel export, name fonts, Sets A–D and unlimited scans.</p><input id="pkey" placeholder="Enter Pro key" autocomplete="off"><button class="primary" id="act">Activate</button><small id="pmsg" role="status"></small><a href="https://wa.me/917408734214?text=Hello%2C%20mujhe%20OMR%20Sheet%20Generator%20ka%20PRO%20subscription%20chahiye.%20Kripya%20plans%20aur%20price%20batayein." target="_blank" rel="noopener" style="display:block;text-align:center;padding:10px;border-radius:6px;background:#15803D;color:#fff;font-weight:700;text-decoration:none">GET PRO</a><button id="pclose">Close</button></div></dialog>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const KEY='omr-gen-v1',L='ABCDE';
-const DEF={inst:'Your Institute Name',addr:'',title:'Unit Test 1',subject:'Mathematics',custom:false,date:'',duration:'60 minutes',marks:'50',logo:'',n:50,opts:4,cols:3,digits:6,lang:'en',name:true,father:true,cls:true,sec:true,roll:true,batch:true,sign:true,footer:true,pro:false,wm:'',ans:{},view:'omr',zoom:'fit'};
+const DEF={inst:'Your Institute Name',addr:'',title:'Unit Test 1',subject:'Mathematics',custom:false,date:'',duration:'60 minutes',marks:'50',logo:'',n:50,opts:4,cols:2,digits:6,lang:'en',name:true,father:true,cls:true,sec:true,roll:true,batch:true,sign:true,footer:true,wm:'',font:'',set:'A',keys:{},sig:'both',page:'a4',durCustom:false,ans:{},view:'omr',zoom:'fit'};
 let s;
 try{s={...DEF,...JSON.parse(localStorage.getItem(KEY))}}catch(e){s={...DEF}}
 s.ans={...s.ans};
 const clamp=v=>Math.min(200,Math.max(10,Math.round(v)||50));
 function clean(){
   s.n=clamp(s.n);
-  for(const [k,ok] of [['opts',[4,5]],['cols',[1,2,3,4]],['digits',[4,6,8,10]],['lang',['en','hi','bi']],['view',['omr','key']],['zoom',['fit','0.75','1']]])if(!ok.includes(s[k]))s[k]=DEF[k];
+  for(const [k,ok] of [['opts',[3,4,5]],['cols',[1,2,3,4]],['digits',[2,3,4,5,6,7,8,9,10]],['sig',['both','inv','stu']],['page',['a4','a5']],['set',['A','B','C','D']],['lang',['en','hi','bi']],['view',['omr','key']],['zoom',['fit','0.75','1']]])if(!ok.includes(s[k]))s[k]=DEF[k];
   if(!String(s.logo).startsWith('data:image/'))s.logo='';
 }
 clean();
+const today=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
+let proExp='';
+try{if(localStorage.proStatus=='active')proExp=localStorage.proExpiry||''}catch(e){}
+const isPro=()=>proExp>=today();
+function activate(key){
+  const m=/^PRO(\d{4})(\d\d)(\d\d)([SMTWF])$/.exec(key.trim().toUpperCase());
+  if(!m)return 'Wrong key format.';
+  const iso=`${m[1]}-${m[2]}-${m[3]}`,d=new Date(iso+'T00:00:00Z');
+  if(isNaN(d)||d.toISOString().slice(0,10)!==iso||'SMTWTFS'[d.getUTCDay()]!==m[4])return 'Invalid key.';
+  if(iso<today())return 'This key has expired.';
+  proExp=iso;
+  try{localStorage.proStatus='active';localStorage.proExpiry=iso}catch(e){}
+  return '';
+}
+function upsell(why){$('#why').textContent=why||'';$('#pmsg').textContent='';$('#pro').showModal()}
 const say=t=>$('#msg').textContent=t;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ans=i=>s.ans[i]<s.opts?L[s.ans[i]]:'';
@@ -174,14 +203,15 @@ function save(){
 }
 const dmy=d=>d?d.split('-').reverse().join('/'):'________';
 
-const WORDS={name:['Student Name','विद्यार्थी का नाम','Name'],father:["Father's Name",'पिता का नाम'],cls:['Class','कक्षा'],sec:['Section','वर्ग'],batch:['Batch','बैच'],sign:['Signature','हस्ताक्षर'],roll:['Roll No.','अनुक्रमांक'],
+const WORDS={name:['Student Name','विद्यार्थी का नाम','Name'],father:["Father's Name",'पिता का नाम'],cls:['Class','कक्षा'],sec:['Section','वर्ग'],batch:['Batch','बैच'],sinv:['Invigilator Sign','निरीक्षक','Invigilator'],sstu:['Student Sign','परीक्षार्थी','Student'],roll:['Roll No.','अनुक्रमांक'],
   help:['Fill one circle completely with a blue or black ball pen.','नीले या काले बॉल पेन से एक गोला पूरा भरें।']};
 const word=k=>{const [en,hi,short]=WORDS[k];return s.lang=='en'?en:s.lang=='hi'?hi:hi+' / '+(short||en)};
-const rowsOn=()=>[[['name',1],['father',1]],[['cls',1],['sec',1],['batch',1.4],['sign',1.8]]].map(row=>row.filter(([k])=>s[k])).filter(row=>row.length);
+const rowsOn=()=>[[['name',1],['father',1]],[['cls',1],['sec',1],['batch',1.4],['sinv',1.3],['sstu',1.3]]].map(row=>row.filter(([k])=>k=='sinv'?s.sign&&s.sig!='stu':k=='sstu'?s.sign&&s.sig!='inv':s[k])).filter(row=>row.length);
 function sheets(){
+  const P=isPro(),tag=(P?' (Set '+s.set+')':'')+(s.view=='key'?' (Answer Key)':''),font=P&&s.font?` style="font-family:'${esc(s.font)}',sans-serif"`:'';
   const pages=[],sh0=s.roll?47:rowsOn().length*15+9;let q=0,p=0;
   while(q<s.n){
-    const cap=p?48:Math.floor((243-sh0-(s.addr?2:0))/5.2),rows=Math.min(cap,Math.ceil((s.n-q)/s.cols));
+    const cap=p?48:Math.floor((235-sh0-(s.addr?2:0))/5.2),rows=Math.min(cap,Math.ceil((s.n-q)/s.cols));
     let cols='';
     for(let c=0;c<s.cols;c++){
       let h='';
@@ -194,7 +224,7 @@ function sheets(){
     }
     pages.push(cols);p++;
   }
-  const fields=rowsOn().map(row=>`<div class="frow" style="grid-template-columns:${row.map(([,w])=>`minmax(0,${w}fr)`).join(' ')}">${row.map(([k])=>`<div class="field ${k}">${word(k)}</div>`).join('')}</div>`).join('');
+  const fields=rowsOn().map(row=>`<div class="frow" style="grid-template-columns:${row.map(([,w])=>`minmax(0,${w}fr)`).join(' ')}">${row.map(([k])=>`<div class="field ${k}${k=='sinv'||k=='sstu'?' sign':''}">${word(k)}</div>`).join('')}</div>`).join('');
   let roll='';
   if(s.roll){
     const col='<div class="col"><span class="box"></span>'+[...'0123456789'].map(d=>`<span class="b">${d}</span>`).join('')+'</div>';
@@ -202,19 +232,19 @@ function sheets(){
   }
   return pages.map((cols,i)=>`<section class="sheet"><div class="in">
 <i class="mark tl"></i><i class="mark tr"></i><i class="mark bl"></i><i class="mark br"></i>
-${s.pro&&s.wm?`<div class="wm">${esc(s.wm)}</div>`:''}
-${i?`<div class="meta"><b>${esc(s.title)}${s.view=='key'?' (Answer Key)':''}</b><span>${s.name||s.roll?word(s.name?'name':'roll')+': ______________':''}</span><span>Page ${i+1} of ${pages.length}</span></div>`:
-`<div class="head"${s.addr?' style="height:18mm"':''}>${s.logo?`<img src="${esc(s.logo)}" alt="Logo">`:''}<div><h1>${esc(s.inst)}</h1>${s.addr?`<p>${esc(s.addr)}</p>`:''}<h2>${esc(s.title)}${s.view=='key'?' (Answer Key)':''}</h2></div></div>
+${P&&s.wm?`<div class="wm">${esc(s.wm)}</div>`:''}
+${i?`<div class="meta"><b>${esc(s.title)}${tag}</b><span>${s.name||s.roll?word(s.name?'name':'roll')+': ______________':''}</span><span>Page ${i+1} of ${pages.length}</span></div>`:
+`<div class="head"${s.addr?' style="height:18mm"':''}>${P&&s.logo?`<img src="${esc(s.logo)}" alt="Logo">`:''}<div><h1${font}>${esc(s.inst)}</h1>${s.addr?`<p>${esc(s.addr)}</p>`:''}<h2>${esc(s.title)}${tag}</h2></div></div>
 <div class="meta"><span>Subject: <b>${esc(s.subject)}</b></span><span>Date: ${dmy(s.date)}</span><span>Duration: ${esc(s.duration)}</span><span>Max marks: ${esc(s.marks)}</span></div>
 <div class="student" style="height:${sh0}mm"><div class="fields">${fields}<span>${word('help')}</span></div>${roll}</div>`}
 <div class="qs" style="grid-template-columns:repeat(${s.cols},1fr)">${cols}</div>
-${!s.pro&&s.footer?'<div class="foot">Generated with Free OMR Tool</div>':''}
+${!P||s.footer?`<div class="foot"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARgAAAEYAQAAAACv9dQhAAABS0lEQVR42u1ay46DMBCz9v//edol8QOqVe8bp6pIgJM1YzsmmO8DR7+DNd7X3+U1uyajJz/4Pv7rO9goglgZLz05HZ+N0lVCe6obKD6T1cI2myk+D3xg1pni88E/Zmkg+f14fIKPH7/qF+wBtAi5X6P9tZiGXSbns+an1w/SGaqmaBMx5R/6Hki8IIlvf7GxBknKMkHlZ2z6oQ2yfrV+YKa5u+cwR8f3F9LviJflqttfIVzGTA6o+q7C8XpLfOtHUDD92fpe/3PjH3H1ugQtlX/mgYk89fq3fthZE1nryAE1HxuaH9z28dP+sn+2WSQnUdCa/4ywwAzuGVDzwwjFREXwndYPY8M7/UjZmv+Yp91jqH55ix4fBZkoWuWr79AGI4MgtlrxAXUrziaYiopP4EPbE466/GNCDllHv3899StinzjIUf/T82N/jRfCcXKWTu69HAAAAABJRU5ErkJggg==" alt="QR"><span>akashyadavindia.github.io/OMR-SHEET-GENERATOR</span></div>`:''}
 </div></section>`).join('');
 }
 
 function zoom(){
-  const z=s.zoom=='fit'?Math.min(1,($('main').clientWidth-28)/794):+s.zoom;
-  $('#pages').style.zoom=z;
+  const f=s.page=='a5'?.7071:1,z=s.zoom=='fit'?Math.min(1,($('main').clientWidth-28)/(794*f)):+s.zoom;
+  $('#pages').style.zoom=z*f;
   $$('[data-zoom]').forEach(b=>b.classList.toggle('on',b.dataset.zoom==s.zoom));
 }
 function keyGrid(){
@@ -231,7 +261,9 @@ function render(keep=true){
   let c=0;for(let i=0;i<s.n;i++)if(ans(i))c++;
   $('#count').textContent=`${c} of ${s.n} marked. Tap a marked option again to leave it blank.`;
   $$('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view==s.view));
-  $('#pages').classList.toggle('key',s.view=='key');$('[data-k=footer]').disabled=s.pro;
+  $('#pages').classList.toggle('key',s.view=='key');
+  $('#pagecss').textContent=s.page=='a5'?'@page{size:A5;margin:7mm}@media print{#pages{zoom:.704!important}}':'';
+  $('#pf').disabled=!isPro();$('#probtn').textContent=isPro()?'Pro till '+dmy(proExp):'Unlock Pro';
   zoom();if(keep)save();
 }
 const SUBS='Hindi,English,Mathematics,Science,Social Science,Sanskrit,Urdu,Computer,General Knowledge,Environmental Studies,Moral Science,Drawing,Physics,Chemistry,Biology,History,Geography,Civics,Political Science,Economics,Accountancy,Business Studies,Sociology,Psychology,Philosophy,Home Science,Physical Education,Agriculture,Reasoning'.split(',');
@@ -239,7 +271,15 @@ $$('.sub').forEach(sel=>{
   sel.innerHTML=SUBS.map(x=>`<option>${x}</option>`).join('')+'<option value="__c">Custom (type your own)</option>';
   sel.onchange=()=>{s.custom=sel.value=='__c';s.subject=s.custom?'':sel.value;sync();render();if(s.custom)sel.nextElementSibling.focus()};
 });
+const DURS=[30,45,60,75,90,120];
+$$('.dur').forEach(sel=>{
+  sel.innerHTML=DURS.map(n=>`<option value="${n}">${n} minutes</option>`).join('')+'<option value="c">Custom</option>';
+  sel.onchange=()=>{s.durCustom=sel.value=='c';if(!s.durCustom)s.duration=sel.value+' minutes';sync();render()};
+});
+$$('.durc').forEach(i=>i.oninput=()=>{s.duration=i.value?i.value+' minutes':'';sync(i);render()});
 function sync(skip){
+  const m=parseInt(s.duration),dc=s.durCustom||!DURS.includes(m);
+  $$('.dur').forEach(e=>e.value=dc?'c':m);$$('.durc').forEach(e=>{e.hidden=!dc;if(e!==skip)e.value=m||''});
   const own=s.custom||!SUBS.includes(s.subject);
   $$('.sub').forEach(sel=>{sel.value=own?'__c':s.subject;sel.nextElementSibling.hidden=!own});
   $$('[data-k]').forEach(e=>{if(e===skip)return;const v=s[e.dataset.k];e.type=='checkbox'?e.checked=v:e.value=v});
@@ -252,8 +292,9 @@ $$('[data-k]').forEach(e=>{
     let v=e.type=='checkbox'?e.checked:e.value;
     if(num)v=+v;
     if(k=='n')v=clamp(v);
-    s[k]=v;if(k=='wm'&&v)s.pro=true;sync(k=='n'?null:e);
-    if(k=='n'||k=='opts')keyGrid();
+    if(k=='set'){s.keys[s.set]=s.ans;s.ans={...s.keys[v]}}
+    s[k]=v;sync(k=='n'?null:e);
+    if(k=='n'||k=='opts'||k=='set')keyGrid();
     render();
   });
 });
@@ -289,7 +330,7 @@ $('#reset').onclick=e=>{
   if(!armed){b.textContent='Click again to reset';armed=setTimeout(()=>{armed=0;b.textContent='Reset'},3000);return}
   clearTimeout(armed);armed=0;b.textContent='Reset';
   try{localStorage.removeItem(KEY)}catch(x){}
-  s={...DEF,ans:{}};job++;$('#logo').value='';say('');sync();keyGrid();render(false);
+  s={...DEF,ans:{},keys:{}};job++;$('#logo').value='';say('');sync();keyGrid();render(false);
   drawer(matchMedia('(max-width:760px)').matches);$('#start').show();
 };
 let job=0;
@@ -331,10 +372,8 @@ function saveFile(blob,name){
     sh.onclick=()=>navigator.share({files:[file]}).catch(()=>{});$('#msg').append(sh);
   }
 }
-function download(ext,type,text){
-  saveFile(new Blob(['\ufeff'+text],{type}),(s.title.replace(/[\\/:*?"<>|]+/g,'-').trim()||'exam')+'-answer-key.'+ext);
-}
 function buildPdf(jpgs,W,H){
+  const [pw,ph]=s.page=='a5'?[419.53,595.28]:[595.28,841.89];
   const parts=[],off=[];let len=0;
   const put=x=>{parts.push(x);len+=x.length};
   const obj=(n,dict,data)=>{off[n]=len;put(`${n} 0 obj\n${dict}\n`);if(data){put('stream\n');put(data);put('\nendstream\n')}put('endobj\n')};
@@ -342,8 +381,8 @@ function buildPdf(jpgs,W,H){
   obj(1,'<</Type/Catalog/Pages 2 0 R>>');
   obj(2,`<</Type/Pages/Count ${jpgs.length}/Kids[${jpgs.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`);
   jpgs.forEach((j,i)=>{
-    const n=3+i*3,c='q 595.28 0 0 841.89 0 0 cm /I Do Q';
-    obj(n,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`);
+    const n=3+i*3,c=`q ${pw} 0 0 ${ph} 0 0 cm /I Do Q`;
+    obj(n,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</I ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`);
     obj(n+1,`<</Length ${c.length}>>`,c);
     obj(n+2,`<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>`,j);
   });
@@ -395,6 +434,7 @@ $('#pdf').onclick=async e=>{
     for(const sheet of $$('#pages .sheet')){
       const copy=sheet.cloneNode(true);stage.replaceChildren(copy);
       await Promise.all([...copy.querySelectorAll('img')].map(i=>i.decode()));
+      if(isPro()&&s.font)await document.fonts.load(`700 24px "${s.font}"`,s.inst).catch(()=>{});
       await document.fonts.ready;
       jpgs.push(Uint8Array.from(atob(drawSheet(copy,W,H).toDataURL('image/jpeg',.92).split(',')[1]),c=>c.charCodeAt(0)));
     }
@@ -402,15 +442,142 @@ $('#pdf').onclick=async e=>{
   }catch(x){say('This browser could not create the PDF. Use Print and choose “Save as PDF”.')}
   stage.remove();btn.disabled=false;
 };
-const list=()=>Array.from({length:s.n},(_,i)=>[i+1,ans(i)]);
-const cell=v=>`"${String(v).replace(/"/g,'""')}"`;
-$('#csv').onclick=()=>download('csv','text/csv','Question,Answer\r\n'+list().map(r=>r.map(cell).join(',')).join('\r\n'));
-$('#txt').onclick=()=>download('txt','text/plain',`${s.inst}\r\n${s.title} (${s.subject})\r\nAnswer Key\r\n\r\n`+list().map(([q,a])=>`${q}. ${a||'-'}`).join('\r\n'));
+const fname=t=>(s.title.replace(/[\\/:*?"<>|]+/g,'-').trim()||'exam')+t;
+const saveXls=(body,name)=>saveFile(new Blob(['\ufeff<html><meta charset="utf-8"><body><table border="1">'+body+'</table></body></html>'],{type:'application/vnd.ms-excel'}),name);
+$('#xls').onclick=()=>{
+  if(!isPro())return upsell('Excel export is a Pro feature.');
+  const width=Math.max(s.cols*(s.opts+1),s.digits),T=e=>esc(e.textContent);
+  const row=(t,st='')=>`<tr><td colspan="${width}" style="text-align:center;${st}">${t}</td></tr>`;
+  let b='';
+  $$('#pages .sheet').forEach(sh=>{
+    const all=q=>[...sh.querySelectorAll(q)];
+    all('.wm').forEach(e=>b+=row(T(e),'color:#999'));
+    all('.head h1').forEach(e=>b+=row(T(e),`font-size:18pt;font-weight:700;font-family:'${s.font||'Calibri'}'`));
+    all('.head p,.head h2').forEach(e=>b+=row(T(e),'font-weight:700'));
+    all('.meta').forEach(m=>b+=row([...m.children].map(T).join(' | ')));
+    all('.frow').forEach(f=>b+=row([...f.children].map(e=>T(e)+': ________').join(' &nbsp; ')));
+    all('.fields>span').forEach(e=>b+=row(T(e)));
+    if(all('.roll').length){
+      b+=row(esc(word('roll')),'font-weight:700')+'<tr>'+'<td>&nbsp;</td>'.repeat(s.digits)+'</tr>';
+      for(let d=0;d<10;d++)b+='<tr>'+`<td>${d}</td>`.repeat(s.digits)+'</tr>';
+    }
+    const cs=all('.qs>div');
+    for(let i=0;i<(cs[0]?cs[0].children.length:0);i++)b+='<tr>'+Array.from({length:s.cols},(_,c)=>{
+      const q=cs[c]&&cs[c].children[i];
+      return q?`<th>${T(q.querySelector('b'))}</th>`+[...q.querySelectorAll('.b')].map(x=>`<td style="text-align:center;${x.matches('.f')?'background:#000;color:#fff':''}">${x.textContent}</td>`).join(''):`<td colspan="${s.opts+1}"></td>`;
+    }).join('')+'</tr>';
+    all('.foot span').forEach(e=>b+=row(T(e)));
+  });
+  saveXls(b,fname(s.view=='key'?'-answer-key.xls':'-omr-sheet.xls'));
+};
+$('#probtn').onclick=()=>upsell(isPro()?'Pro is active.':'');
+$('#pclose').onclick=()=>$('#pro').close();
+$('#act').onclick=()=>{const err=activate($('#pkey').value);$('#pmsg').textContent=err;if(!err){$('#pro').close();render();quota();say('Pro activated till '+dmy(proExp))}};
+
+/* Scanner (Beta) */
+let memUse=0,results=[];
+const mk=()=>'omrScanUsage_'+today().slice(0,7);
+const used=()=>{try{return +localStorage.getItem(mk())||0}catch(e){return memUse}};
+const quota=()=>$('#quota').textContent=isPro()?'Pro: unlimited scans':`${Math.max(0,25-used())}/25 free scans left this month`;
+const scanMode=on=>{$('main').classList.toggle('scanning',on);$('#scan').hidden=!on;if(!on)zoom()};
+$('#scanbtn').onclick=()=>{if($('#start').open)$('#start').close();if(matchMedia('(max-width:760px)').matches)drawer(true);$('#sset').disabled=!isPro();$('#sset').value=isPro()?s.set:'A';scanMode(true);quota()};
+$$('[data-view],#gen').forEach(b=>b.addEventListener('click',()=>scanMode(false)));
+function template(p){
+  const v=s.view;s.view='omr';const d=document.createElement('div');d.innerHTML=sheets();s.view=v;
+  d.style.cssText='position:absolute;left:-10000px;top:0;width:210mm';document.body.append(d);
+  const sh=d.children[p],mid=e=>{const b=e.getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2,b.width/2]};
+  const all=(e,q)=>[...e.querySelectorAll(q)];
+  const t=sh&&{m:['.tl','.tr','.bl','.br'].map(c=>mid(sh.querySelector(c))),q:all(sh,'.qs .q').map(q=>({n:q.querySelector('b').textContent-1,b:all(q,'.b').map(mid)})),r:all(sh,'.roll .col').map(c=>all(c,'.b').map(mid))};
+  d.remove();return t;
+}
+function homography(src,dst){
+  const A=[];
+  src.forEach(([x,y],i)=>{const [u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v])});
+  for(let c=0;c<8;c++){
+    let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+    [A[c],A[p]]=[A[p],A[c]];
+    for(let r=0;r<8;r++)if(r!=c){const f=A[r][c]/A[c][c];for(let k=c;k<9;k++)A[r][k]-=f*A[c][k]}
+  }
+  const h=A.map((r,i)=>r[8]/r[i]);
+  return(x,y)=>{const w=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]};
+}
+async function readSheet(file,t){
+  const img=await createImageBitmap(file),W=1400,H=Math.round(img.height*W/img.width);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(img,0,0,W,H);
+  const d=g.getImageData(0,0,W,H).data,px=new Uint8Array(W*H);let sum=0;
+  for(let i=0;i<px.length;i++)sum+=px[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
+  const th=sum/px.length*.55,seen=new Uint8Array(W*H),marks=[];
+  for(let i=0;i<px.length;i++){
+    if(seen[i]||px[i]>=th)continue;
+    const st=[i];seen[i]=1;let n=0,x0=W,x1=0,y0=H,y1=0;
+    while(st.length){
+      const j=st.pop(),x=j%W,y=j/W|0;n++;
+      x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+      for(const k of [x?j-1:-1,x<W-1?j+1:-1,j-W,j+W])if(k>=0&&k<px.length&&!seen[k]&&px[k]<th){seen[k]=1;st.push(k)}
+    }
+    const w=x1-x0+1,hh=y1-y0+1;
+    if(w>W*.01&&w<W*.06&&w/hh>.65&&w/hh<1.5&&n/(w*hh)>.82)marks.push([(x0+x1)/2,(y0+y1)/2]);
+  }
+  const c=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>marks.reduce((a,m)=>!a||Math.hypot(m[0]-x,m[1]-y)<Math.hypot(a[0]-x,a[1]-y)?m:a,null));
+  if(marks.length<4||new Set(c).size<4||c[1][0]-c[0][0]<W*.4||c[2][1]-c[0][1]<H*.4)throw Error('4 corner squares not found');
+  const map=homography(t.m,c);
+  let ring=0,total=0;
+  const fill=([x,y,r])=>{
+    const [cx,cy]=map(x,y),R=map(x+r,y)[0]-cx,near=[],at=(a,b)=>px[Math.round(b)*W+Math.round(a)]??255;
+    for(let dy=-2*R;dy<=2*R;dy+=2)for(let dx=-2*R;dx<=2*R;dx+=2)near.push(at(cx+dx,cy+dy));
+    near.sort((a,b)=>a-b);const paper=near[near.length*.9|0];
+    for(let i=0;i<16;i++){
+      const co=Math.cos(i*Math.PI/8),si=Math.sin(i*Math.PI/8);let m=255;
+      for(let f=.75;f<=1.2;f+=.05)m=Math.min(m,at(cx+co*R*f,cy+si*R*f));
+      total++;if(m<paper*.8)ring++;
+    }
+    let n=0,k=0;
+    for(let dy=-.7*R;dy<=.7*R;dy++)for(let dx=-.7*R;dx<=.7*R;dx++)if(dx*dx+dy*dy<=.49*R*R){n++;if(at(cx+dx,cy+dy)<paper*.65)k++}
+    return k/n;
+  };
+  const pick=bs=>{const on=bs.map(fill).flatMap((v,i)=>v>.5?[i]:[]);return on.length==1?on[0]:on.length?-2:-1};
+  const a=Object.fromEntries(t.q.map(q=>[q.n,pick(q.b)])),roll=t.r.map(col=>{const v=pick(col);return v<0?'?':v}).join('');
+  if(ring/total<.8)throw Error('photo is unclear or misaligned, please retake it flat in good light');
+  return{a,roll};
+}
+const keyOf=set=>set==s.set?s.ans:s.keys[set]||{};
+function score(x){
+  const key=keyOf(x.set),o={c:0,w:0,b:0,m:0};
+  for(const q in x.a){if(key[q]==null)continue;const v=x.a[q];o[v==-1?'b':v==-2?'m':v==key[q]?'c':'w']++}
+  o.marks=+(o.c*(+s.marks||s.n)/s.n).toFixed(2);return o;
+}
+const HEAD='<tr><th>#</th><th>Roll / Name</th><th>Set</th><th>Correct</th><th>Wrong</th><th>Blank</th><th>Multiple</th><th>Marks</th></tr>';
+const line=(x,i,id)=>{const o=score(x);return `<tr><td>${i+1}</td><td>${id}</td><td>${x.set}</td><td>${o.c}</td><td>${o.w}</td><td>${o.b}</td><td>${o.m}</td><td><b>${o.marks}</b></td></tr>`};
+function showResults(){
+  $('#sres').innerHTML=results.length?'<table>'+HEAD+results.map((x,i)=>line(x,i,`<input data-id="${i}" value="${esc(x.id)}">`)).join('')+'</table>'+results.map((x,i)=>`<details data-d="${i}"${x.open?' open':''}><summary>Check / correct sheet ${i+1}</summary><div class="body row">${Object.entries(x.a).map(([q,v])=>`<label>Q${+q+1}<select data-r="${i}" data-n="${q}">${[-1,...Array(s.opts).keys(),-2].map(o=>`<option value="${o}"${o==v?' selected':''}>${o==-1?'Blank':o==-2?'Multiple':L[o]}</option>`).join('')}</select></label>`).join('')}</div></details>`).join(''):'';
+  $$('[data-d]').forEach(e=>e.ontoggle=()=>results[e.dataset.d].open=e.open);
+}
+$('#sres').onchange=e=>{const d=e.target.dataset;if(d.id)results[d.id].id=e.target.value;else{results[d.r].a[d.n]=+e.target.value;showResults()}};
+$('#sfile').onchange=async e=>{
+  const set=$('#sset').value,t=template((+$('#spage').value||1)-1),fails=[];
+  if(!t)return say('That page number does not exist.');
+  if(!Object.keys(keyOf(set)).length){e.target.value='';return say('Mark the answer key for Set '+set+' first.')}
+  for(const f of [...e.target.files]){
+    if(!isPro()&&used()>=25){upsell('You have used all 25 free scans this month.');break}
+    say('Checking '+f.name+'…');
+    try{const x=await readSheet(f,t);results.push({...x,set,id:/\d/.test(x.roll)?x.roll:f.name});memUse=used()+1;try{localStorage.setItem(mk(),memUse)}catch(z){}}
+    catch(z){fails.push(f.name+': '+z.message)}
+  }
+  e.target.value='';say(fails.join('; '));quota();showResults();
+};
+$('#sxls').onclick=()=>{
+  if(!isPro())return upsell('Excel export is a Pro feature.');
+  saveXls(HEAD+results.map((x,i)=>line(x,i,esc(x.id))).join(''),fname('-results.xls'));
+};
+$('#sprint').onclick=()=>{document.body.classList.add('pres');print()};
+addEventListener('afterprint',()=>document.body.classList.remove('pres'));
+if(!isPro())s.set='A';
 all();
 drawer(matchMedia('(max-width:760px)').matches);
 $$('#start input').forEach(i=>i.onfocus=()=>i.select());
 $$('[data-k=n]').forEach(e=>e.addEventListener('input',()=>{const v=+e.value;if(v>=10&&v<=200){s.n=Math.round(v);sync(e);keyGrid();render()}}));
-$('#deftext').onclick=()=>{for(const k of ['inst','addr','title','subject','custom','date','duration','marks'])s[k]=DEF[k];sync();render()};
+$('#deftext').onclick=()=>{for(const k of ['inst','addr','title','subject','custom','date','duration','durCustom','marks'])s[k]=DEF[k];sync();render()};
 $('#gen').onclick=()=>{
   if($('#start').open)$('#start').close();
   s.view='omr';render();
