@@ -80,6 +80,7 @@ main.scanning :is(.zoom,#pages){display:none}
 #scan{display:grid;gap:10px;max-width:700px;margin:auto}#scan[hidden]{display:none}#sres{overflow-x:auto}#scan table{border-collapse:collapse;width:100%}#scan :is(td,th){border:1px solid #64748B;padding:4px;text-align:center}#scan td input{width:90px}
 .foot img{width:13mm;height:13mm}
 @media print{#scan{display:none!important}main.scanning #pages{display:block}body.pres{color:#000}body.pres #pages{display:none}body.pres #scan{display:grid!important}body.pres :is(#sfile,.row,#scan label,#scan details){display:none}body.pres :is(input,select){color:#000;background:#fff;border:0}}
+.ins{font-size:2.8mm;line-height:1.2}
 </style><style id="pagecss"></style>
 </head>
 <body>
@@ -204,13 +205,15 @@ function save(){
 }
 const dmy=d=>d?d.split('-').reverse().join('/'):'________';
 
+const INS={en:['Use only a Blue or Black Ball Point Pen to fill the OMR sheet.','Fill the circle completely and darken only one option for each question.','Do not make any overwriting, cutting, or use of whitener on the OMR sheet.'],
+  hi:['OMR शीट भरने के लिए केवल नीले या काले बॉल पॉइंट पेन का प्रयोग करें।','गोले को पूरा भरें और प्रत्येक प्रश्न के लिए केवल एक ही विकल्प को गहरा करें।','OMR शीट पर ओवरराइटिंग, काट-छाँट या व्हाइटनर का प्रयोग न करें।']};
 const WORDS={name:['Student Name','विद्यार्थी का नाम','Name'],father:["Father's Name",'पिता का नाम'],cls:['Class','कक्षा'],sec:['Section','वर्ग'],batch:['Batch','बैच'],sinv:['Invigilator Sign','निरीक्षक','Invigilator'],sstu:['Student Sign','परीक्षार्थी','Student'],roll:['Roll No.','अनुक्रमांक'],
   help:['Fill one circle completely with a blue or black ball pen.','नीले या काले बॉल पेन से एक गोला पूरा भरें।']};
 const word=k=>{const [en,hi,short]=WORDS[k];return s.lang=='en'?en:s.lang=='hi'?hi:hi+' / '+(short||en)};
 const rowsOn=()=>[[['name',1],['father',1]],[['cls',1],['sec',1],['batch',1.4],['sinv',1.3],['sstu',1.3]]].map(row=>row.filter(([k])=>s[k])).filter(row=>row.length);
 function sheets(){
   const P=isPro(),tag=(P?' (Set '+s.set+')':'')+(s.view=='key'?' (Answer Key)':''),font=P&&s.font?` style="font-family:'${esc(s.font)}',sans-serif"`:'';
-  const pages=[],sh0=s.roll?47:rowsOn().length*15+9;let q=0,p=0;
+  const pages=[],sh0=s.roll?47:rowsOn().length*15+13;let q=0,p=0;
   while(q<s.n){
     const cap=p?48:Math.floor((235-sh0-(s.addr?2:0))/5.2),rows=Math.min(cap,Math.ceil((s.n-q)/s.cols));
     let cols='';
@@ -237,7 +240,7 @@ ${P&&s.wm?`<div class="wm">${esc(s.wm)}</div>`:''}
 ${i?`<div class="meta"><b>${esc(s.title)}${tag}</b><span>${s.name||s.roll?word(s.name?'name':'roll')+': ______________':''}</span><span>Page ${i+1} of ${pages.length}</span></div>`:
 `<div class="head"${s.addr?' style="height:18mm"':''}>${P&&s.logo?`<img src="${esc(s.logo)}" alt="Logo">`:''}<div><h1${font}>${esc(s.inst)}</h1>${s.addr?`<p>${esc(s.addr)}</p>`:''}<h2>${esc(s.title)}${tag}</h2></div></div>
 <div class="meta"><span>Subject: <b>${esc(s.subject)}</b></span><span>Date: ${dmy(s.date)}</span><span>Duration: ${esc(s.duration)}</span><span>Max marks: ${esc(s.marks)}</span></div>
-<div class="student" style="height:${sh0}mm"><div class="fields">${fields}<span>${word('help')}</span></div>${roll}</div>`}
+<div class="student" style="height:${sh0}mm"><div class="fields">${fields}<div class="ins">${INS[s.lang=='en'?'en':'hi'].map((t,i)=>`<div>${i+1}. ${t}</div>`).join('')}</div></div>${roll}</div>`}
 <div class="qs" style="grid-template-columns:repeat(${s.cols},1fr)">${cols}</div>
 ${!P||s.footer?`<div class="foot"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARgAAAEYAQAAAACv9dQhAAABS0lEQVR42u1ay46DMBCz9v//edol8QOqVe8bp6pIgJM1YzsmmO8DR7+DNd7X3+U1uyajJz/4Pv7rO9goglgZLz05HZ+N0lVCe6obKD6T1cI2myk+D3xg1pni88E/Zmkg+f14fIKPH7/qF+wBtAi5X6P9tZiGXSbns+an1w/SGaqmaBMx5R/6Hki8IIlvf7GxBknKMkHlZ2z6oQ2yfrV+YKa5u+cwR8f3F9LviJflqttfIVzGTA6o+q7C8XpLfOtHUDD92fpe/3PjH3H1ugQtlX/mgYk89fq3fthZE1nryAE1HxuaH9z28dP+sn+2WSQnUdCa/4ywwAzuGVDzwwjFREXwndYPY8M7/UjZmv+Yp91jqH55ix4fBZkoWuWr79AGI4MgtlrxAXUrziaYiopP4EPbE466/GNCDllHv3899StinzjIUf/T82N/jRfCcXKWTu69HAAAAABJRU5ErkJggg==" alt="QR"><span>akashyadavindia.github.io/OMR-SHEET-GENERATOR</span></div>`:''}
 </div></section>`).join('');
@@ -475,7 +478,7 @@ function xlsx(sheet,{names='',extra=[],drawing=false}={}){
   const border='<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border>';
   const xf=font=>`<xf fontId="${font}" borderId="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`;
   return zip([
-    ['[Content_Types].xml',XH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/>'+over('workbook.xml','spreadsheetml.sheet.main')+over('worksheets/sheet1.xml','spreadsheetml.worksheet')+over('styles.xml','spreadsheetml.styles')+(drawing?over('drawings/drawing1.xml','drawing'):'')+'</Types>'],
+    ['[Content_Types].xml',XH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>'+over('workbook.xml','spreadsheetml.sheet.main')+over('worksheets/sheet1.xml','spreadsheetml.worksheet')+over('styles.xml','spreadsheetml.styles')+(drawing?over('drawings/drawing1.xml','drawing'):'')+'</Types>'],
     ['_rels/.rels',rels([['officeDocument','xl/workbook.xml']])],
     ['xl/workbook.xml',XH+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${RT}"><sheets><sheet name="OMR" sheetId="1" r:id="rId1"/></sheets>${names}</workbook>`],
     ['xl/_rels/workbook.xml.rels',rels([['worksheet','worksheets/sheet1.xml'],['styles','styles.xml']])],
@@ -483,29 +486,83 @@ function xlsx(sheet,{names='',extra=[],drawing=false}={}){
     ['xl/worksheets/sheet1.xml',XH+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${RT}">${sheet}</worksheet>`],
     ...extra]);
 }
-function omrWorkbook(jpgs){
-  const a5=s.page=='a5',R=a5?39:56,H=R*15-6,W=H*210/297,n=jpgs.length;
-  const col=((Math.ceil(W/.75)+2-5)/7).toFixed(2);
-  const sheet='<sheetPr/><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>'+
+async function omrWorkbook(){
+  const a5=s.page=='a5',R=a5?39:56,pt=a5?419.53:595.28,anchors=[],media=[];let id=0,page=0;
+  const stage=document.createElement('div');stage.style.cssText='position:fixed;left:-10000px;top:0;width:210mm';document.body.append(stage);
+  try{
+  for(const sheet of $$('#pages .sheet')){
+    const copy=sheet.cloneNode(true);stage.replaceChildren(copy);
+    await Promise.all([...copy.querySelectorAll('img')].map(i=>i.decode()));
+    const o=copy.getBoundingClientRect(),k=pt*12700/o.width,top=page++*R*15*12700,E=v=>Math.round(v*k);
+    const add=(x,y,w,hh,inner,rot)=>{
+      const pos=`x="${E(x-o.left)}" y="${E(y-o.top)+top}"`,ext=`cx="${E(w)}" cy="${E(hh)}"`;
+      anchors.push(`<xdr:absoluteAnchor><xdr:pos ${pos}/><xdr:ext ${ext}/>${inner(++id,`<a:xfrm${rot?` rot="${rot}"`:''}><a:off ${pos}/><a:ext ${ext}/></a:xfrm>`)}<xdr:clientData/></xdr:absoluteAnchor>`);
+    };
+    const solid=c=>`<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`;
+    const run=(t,px,bold,color,face)=>`<a:r><a:rPr lang="en-IN" sz="${Math.max(100,Math.round(px*pt/o.width*100))}" b="${bold?1:0}">${color}<a:latin typeface="${esc(face)}"/><a:cs typeface="Nirmala UI"/></a:rPr><a:t>${esc(t)}</a:t></a:r>`;
+    const shape=(x,y,w,hh,{geom='rect',fill='<a:noFill/>',line='',dash=false,runs='',align='ctr',wrap='none',rot=0}={})=>add(x,y,w,hh,(n,xfrm)=>
+      `<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${n}" name="s${n}"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr>${xfrm}<a:prstGeom prst="${geom}"><a:avLst/></a:prstGeom>${fill}${line?`<a:ln w="${E(line)}">${solid('000000')}${dash?'<a:prstDash val="sysDot"/>':''}</a:ln>`:'<a:ln><a:noFill/></a:ln>'}</xdr:spPr>`+
+      `<xdr:txBody><a:bodyPr wrap="${wrap}" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr" vertOverflow="overflow" horzOverflow="overflow"/><a:lstStyle/><a:p><a:pPr algn="${align}"/>${runs}</a:p></xdr:txBody></xdr:sp>`,rot);
+    for(const el of copy.querySelectorAll('*')){
+      const c=getComputedStyle(el),b=el.getBoundingClientRect();
+      if(el.matches('.mark'))shape(b.left,b.top,b.width,b.height,{fill:solid('000000')});
+      else if(el.matches('.b')){const f=el.matches('.f');shape(b.left,b.top,b.width,b.height,{geom:'ellipse',line:1,fill:solid(f?'000000':'FFFFFF'),runs:run(el.textContent,parseFloat(c.fontSize),false,solid(f?'FFFFFF':'000000'),'Arial')})}
+      else if(el.tagName=='IMG'){
+        const cv=document.createElement('canvas');cv.width=el.naturalWidth*2||300;cv.height=el.naturalHeight*2||300;
+        cv.getContext('2d').drawImage(el,0,0,cv.width,cv.height);
+        media.push(Uint8Array.from(atob(cv.toDataURL('image/png').split(',')[1]),ch=>ch.charCodeAt(0)));
+        const m=media.length;
+        add(b.left,b.top,b.width,b.height,(n,xfrm)=>`<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n}" name="p${n}"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${m}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr>${xfrm}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic>`);
+      }else{
+        const sides=['Top','Right','Bottom','Left'].map(d=>c[`border${d}Style`]=='none'?0:parseFloat(c[`border${d}Width`]));
+        const dash=d=>c[`border${d}Style`]=='dotted';
+        if(sides.every(Boolean))shape(b.left,b.top,b.width,b.height,{line:sides[0]});
+        else{
+          if(sides[0])shape(b.left,b.top,b.width,0,{geom:'line',line:sides[0],dash:dash('Top')});
+          if(sides[2])shape(b.left,b.bottom,b.width,0,{geom:'line',line:sides[2],dash:dash('Bottom')});
+        }
+      }
+    }
+    const blocks=new Map(),walk=document.createTreeWalker(copy,NodeFilter.SHOW_TEXT),range=document.createRange();
+    for(let n;n=walk.nextNode();){
+      const el=n.parentElement;if(!n.data.trim()||el.closest('.b,.wm'))continue;
+      const key=el.matches('.meta>span>b')?el.parentElement:el;
+      range.selectNodeContents(n);
+      const item=blocks.get(key)||{rects:[],runs:[]};
+      item.rects.push(...[...range.getClientRects()].filter(q=>q.width));
+      item.runs.push([n.data.replace(/\s+/g,' '),getComputedStyle(el)]);blocks.set(key,item);
+    }
+    for(const [el,{rects,runs}] of blocks){
+      if(!rects.length)continue;
+      const x=Math.min(...rects.map(q=>q.left)),y=Math.min(...rects.map(q=>q.top)),w=Math.max(...rects.map(q=>q.right))-x,hh=Math.max(...rects.map(q=>q.bottom))-y;
+      const multi=hh>rects[0].height*1.5,mid=getComputedStyle(el).textAlign=='center',bw=w*(multi?1.08:1.4);
+      shape(mid?x+w/2-bw/2:x,y,bw,hh,{align:mid?'ctr':'l',wrap:multi?'square':'none',
+        runs:runs.map(([t,c])=>run(t,parseFloat(c.fontSize),+c.fontWeight>=600,solid('000000'),el.tagName=='H1'&&isPro()&&s.font?s.font:'Arial')).join('')});
+    }
+    const wm=copy.querySelector('.wm');
+    if(wm){const b=wm.parentElement.getBoundingClientRect(),hh=o.width*.1;
+      shape(b.left,o.top+o.height/2-hh/2,b.width,hh,{rot:19500000,runs:run(wm.textContent,o.width*.076,true,'<a:solidFill><a:srgbClr val="000000"><a:alpha val="8000"/></a:srgbClr></a:solidFill>','Arial')})}
+  }
+  }finally{stage.remove()}
+  const col=((Math.ceil((R*15-6)*210/297/.75)+2-5)/7).toFixed(2);
+  const sheetXml='<sheetPr/><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>'+
     `<cols><col min="1" max="1" width="${col}" customWidth="1"/></cols><sheetData>`+
-    Array.from({length:R*n},(_,i)=>`<row r="${i+1}" ht="15" customHeight="1"/>`).join('')+'</sheetData>'+
+    Array.from({length:R*page},(_,i)=>`<row r="${i+1}" ht="15" customHeight="1"/>`).join('')+'</sheetData>'+
     '<printOptions horizontalCentered="1"/><pageMargins left="0" right="0" top="0" bottom="0" header="0" footer="0"/>'+
     `<pageSetup paperSize="${a5?11:9}" orientation="portrait"/>`+
-    (n>1?`<rowBreaks count="${n-1}" manualBreakCount="${n-1}">`+Array.from({length:n-1},(_,i)=>`<brk id="${R*(i+1)}" max="16383" man="1"/>`).join('')+'</rowBreaks>':'')+
+    (page>1?`<rowBreaks count="${page-1}" manualBreakCount="${page-1}">`+Array.from({length:page-1},(_,i)=>`<brk id="${R*(i+1)}" max="16383" man="1"/>`).join('')+'</rowBreaks>':'')+
     '<drawing r:id="rId1"/>';
-  const E=v=>Math.round(v*12700),size=`cx="${E(W)}" cy="${E(H)}"`;
-  const draw=XH+`<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${RT}">`+
-    jpgs.map((_,i)=>`<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${R*i}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext ${size}/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i+1}" name="Page ${i+1}"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${i+1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${size}/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`).join('')+'</xdr:wsDr>';
-  return xlsx(sheet,{drawing:true,names:`<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">OMR!$A$1:$A$${R*n}</definedName></definedNames>`,extra:[
+  const draw=XH+`<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${RT}">${anchors.join('')}</xdr:wsDr>`;
+  return xlsx(sheetXml,{drawing:true,names:`<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">OMR!$A$1:$A$${R*page}</definedName></definedNames>`,extra:[
     ['xl/worksheets/_rels/sheet1.xml.rels',rels([['drawing','../drawings/drawing1.xml']])],
     ['xl/drawings/drawing1.xml',draw],
-    ['xl/drawings/_rels/drawing1.xml.rels',rels(jpgs.map((_,i)=>['image',`../media/p${i+1}.jpeg`]))],
-    ...jpgs.map((j,i)=>[`xl/media/p${i+1}.jpeg`,j])]});
+    ['xl/drawings/_rels/drawing1.xml.rels',rels(media.map((_,i)=>['image',`../media/p${i+1}.png`]))],
+    ...media.map((m,i)=>[`xl/media/p${i+1}.png`,m])]});
 }
 $('#xls').onclick=async e=>{
   if(!isPro())return upsell('Excel export is a Pro feature.');
   const btn=e.target;btn.disabled=true;say('');
-  try{saveFile(omrWorkbook(await pageImages(1985,2808)),fname(s.view=='key'?'-answer-key.xlsx':'-omr-sheet.xlsx'))}
+  try{saveFile(await omrWorkbook(),fname(s.view=='key'?'-answer-key.xlsx':'-omr-sheet.xlsx'))}
   catch(x){say('This browser could not create the Excel file.')}
   btn.disabled=false;
 };
