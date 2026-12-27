@@ -143,7 +143,7 @@ main.scanning :is(.zoom,#pages){display:none}
 <label>Answer key set<select id="sset"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
 <label>Sheet page number<input type="number" id="spage" min="1" value="1"></label>
 <input type="file" id="sfile" accept="image/*" multiple><div id="sres"></div>
-<div class="row"><button id="sxls">Excel summary (Pro)</button><button id="sprint">Print summary</button></div></section>
+<div class="row"><button id="sxls">Excel summary (Pro)</button><button id="simg">Table image</button><button id="sprint">Print summary</button></div></section>
 </main>
 </div>
 <dialog id="start" aria-labelledby="st"><form method="dialog" class="body">
@@ -426,9 +426,8 @@ function drawSheet(sheet,W,H){
   if(wm){g.translate(o.left+o.width/2,o.top+o.height/2);g.rotate(-35*Math.PI/180);g.font='700 60px sans-serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.08)';g.fillText(wm.textContent,0,0,700)}
   return cv;
 }
-$('#pdf').onclick=async e=>{
-  const btn=e.target,W=1985,H=2808,stage=document.createElement('div');btn.disabled=true;say('');
-  const name=(s.title.replace(/[\\/:*?"<>|]+/g,'-').trim()||'exam')+(s.view=='key'?'-answer-key':'-omr-sheet')+'.pdf';
+async function pageImages(W,H){
+  const stage=document.createElement('div');
   stage.style.cssText='position:fixed;left:-10000px;top:0;width:210mm';document.body.append(stage);
   try{
     const jpgs=[];
@@ -439,37 +438,76 @@ $('#pdf').onclick=async e=>{
       await document.fonts.ready;
       jpgs.push(Uint8Array.from(atob(drawSheet(copy,W,H).toDataURL('image/jpeg',.92).split(',')[1]),c=>c.charCodeAt(0)));
     }
+    return jpgs;
+  }finally{stage.remove()}
+}
+$('#pdf').onclick=async e=>{
+  const btn=e.target,W=1985,H=2808;btn.disabled=true;say('');
+  const name=(s.title.replace(/[\\/:*?"<>|]+/g,'-').trim()||'exam')+(s.view=='key'?'-answer-key':'-omr-sheet')+'.pdf';
+  try{
+    const jpgs=await pageImages(W,H);
     saveFile(buildPdf(jpgs,W,H),name);
   }catch(x){say('This browser could not create the PDF. Use Print and choose “Save as PDF”.')}
-  stage.remove();btn.disabled=false;
+  btn.disabled=false;
 };
 const fname=t=>(s.title.replace(/[\\/:*?"<>|]+/g,'-').trim()||'exam')+t;
-const saveXls=(body,name)=>saveFile(new Blob(['\ufeff<html><meta charset="utf-8"><body><table border="1">'+body+'</table></body></html>'],{type:'application/vnd.ms-excel'}),name);
-$('#xls').onclick=()=>{
+const CRC=new Uint32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n});
+function zip(files){
+  const enc=new TextEncoder(),out=[],dir=[];let at=0,size=0;
+  const rec=list=>{const b=new Uint8Array(list.reduce((n,x)=>n+x[1],0)),v=new DataView(b.buffer);let p=0;
+    for(const [val,len] of list){len==4?v.setUint32(p,val,true):v.setUint16(p,val,true);p+=len}return b};
+  for(const [name,data] of files){
+    const nm=enc.encode(name),d=typeof data=='string'?enc.encode(data):data;
+    let c=-1;for(const x of d)c=CRC[(c^x)&255]^(c>>>8);c=(c^-1)>>>0;
+    const common=[[20,2],[0,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[nm.length,2],[0,2]];
+    const local=rec([[0x04034b50,4],...common]);
+    const central=rec([[0x02014b50,4],[20,2],...common,[0,2],[0,2],[0,2],[0,4],[at,4]]);
+    out.push(local,nm,d);dir.push(central,nm);
+    at+=local.length+nm.length+d.length;size+=central.length+nm.length;
+  }
+  const end=rec([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[size,4],[at,4],[0,2]]);
+  return new Blob([...out,...dir,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const XH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',RT='http://schemas.openxmlformats.org/officeDocument/2006/relationships',CT='application/vnd.openxmlformats-officedocument.';
+const rels=list=>XH+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+list.map(([type,target],i)=>`<Relationship Id="rId${i+1}" Type="${RT}/${type}" Target="${target}"/>`).join('')+'</Relationships>';
+function xlsx(sheet,{names='',extra=[],drawing=false}={}){
+  const over=(p,t)=>`<Override PartName="/xl/${p}" ContentType="${CT}${t}+xml"/>`;
+  const border='<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border>';
+  const xf=font=>`<xf fontId="${font}" borderId="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`;
+  return zip([
+    ['[Content_Types].xml',XH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/>'+over('workbook.xml','spreadsheetml.sheet.main')+over('worksheets/sheet1.xml','spreadsheetml.worksheet')+over('styles.xml','spreadsheetml.styles')+(drawing?over('drawings/drawing1.xml','drawing'):'')+'</Types>'],
+    ['_rels/.rels',rels([['officeDocument','xl/workbook.xml']])],
+    ['xl/workbook.xml',XH+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${RT}"><sheets><sheet name="OMR" sheetId="1" r:id="rId1"/></sheets>${names}</workbook>`],
+    ['xl/_rels/workbook.xml.rels',rels([['worksheet','worksheets/sheet1.xml'],['styles','styles.xml']])],
+    ['xl/styles.xml',XH+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border/>${border}</borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/>${xf(0)}${xf(1)}</cellXfs></styleSheet>`],
+    ['xl/worksheets/sheet1.xml',XH+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${RT}">${sheet}</worksheet>`],
+    ...extra]);
+}
+function omrWorkbook(jpgs){
+  const a5=s.page=='a5',R=a5?39:56,H=R*15-6,W=H*210/297,n=jpgs.length;
+  const col=((Math.ceil(W/.75)+2-5)/7).toFixed(2);
+  const sheet='<sheetPr/><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>'+
+    `<cols><col min="1" max="1" width="${col}" customWidth="1"/></cols><sheetData>`+
+    Array.from({length:R*n},(_,i)=>`<row r="${i+1}" ht="15" customHeight="1"/>`).join('')+'</sheetData>'+
+    '<printOptions horizontalCentered="1"/><pageMargins left="0" right="0" top="0" bottom="0" header="0" footer="0"/>'+
+    `<pageSetup paperSize="${a5?11:9}" orientation="portrait"/>`+
+    (n>1?`<rowBreaks count="${n-1}" manualBreakCount="${n-1}">`+Array.from({length:n-1},(_,i)=>`<brk id="${R*(i+1)}" max="16383" man="1"/>`).join('')+'</rowBreaks>':'')+
+    '<drawing r:id="rId1"/>';
+  const E=v=>Math.round(v*12700),size=`cx="${E(W)}" cy="${E(H)}"`;
+  const draw=XH+`<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${RT}">`+
+    jpgs.map((_,i)=>`<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${R*i}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext ${size}/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i+1}" name="Page ${i+1}"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${i+1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${size}/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`).join('')+'</xdr:wsDr>';
+  return xlsx(sheet,{drawing:true,names:`<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">OMR!$A$1:$A$${R*n}</definedName></definedNames>`,extra:[
+    ['xl/worksheets/_rels/sheet1.xml.rels',rels([['drawing','../drawings/drawing1.xml']])],
+    ['xl/drawings/drawing1.xml',draw],
+    ['xl/drawings/_rels/drawing1.xml.rels',rels(jpgs.map((_,i)=>['image',`../media/p${i+1}.jpeg`]))],
+    ...jpgs.map((j,i)=>[`xl/media/p${i+1}.jpeg`,j])]});
+}
+$('#xls').onclick=async e=>{
   if(!isPro())return upsell('Excel export is a Pro feature.');
-  const width=Math.max(s.cols*(s.opts+1),s.digits),T=e=>esc(e.textContent);
-  const row=(t,st='')=>`<tr><td colspan="${width}" style="text-align:center;${st}">${t}</td></tr>`;
-  let b='';
-  $$('#pages .sheet').forEach(sh=>{
-    const all=q=>[...sh.querySelectorAll(q)];
-    all('.wm').forEach(e=>b+=row(T(e),'color:#999'));
-    all('.head h1').forEach(e=>b+=row(T(e),`font-size:18pt;font-weight:700;font-family:'${s.font||'Calibri'}'`));
-    all('.head p,.head h2').forEach(e=>b+=row(T(e),'font-weight:700'));
-    all('.meta').forEach(m=>b+=row([...m.children].map(T).join(' | ')));
-    all('.frow').forEach(f=>b+=row([...f.children].map(e=>T(e)+': ________').join(' &nbsp; ')));
-    all('.fields>span').forEach(e=>b+=row(T(e)));
-    if(all('.roll').length){
-      b+=row(esc(word('roll')),'font-weight:700')+'<tr>'+'<td>&nbsp;</td>'.repeat(s.digits)+'</tr>';
-      for(let d=0;d<10;d++)b+='<tr>'+`<td>${d}</td>`.repeat(s.digits)+'</tr>';
-    }
-    const cs=all('.qs>div');
-    for(let i=0;i<(cs[0]?cs[0].children.length:0);i++)b+='<tr>'+Array.from({length:s.cols},(_,c)=>{
-      const q=cs[c]&&cs[c].children[i];
-      return q?`<th>${T(q.querySelector('b'))}</th>`+[...q.querySelectorAll('.b')].map(x=>`<td style="text-align:center;${x.matches('.f')?'background:#000;color:#fff':''}">${x.textContent}</td>`).join(''):`<td colspan="${s.opts+1}"></td>`;
-    }).join('')+'</tr>';
-    all('.foot span').forEach(e=>b+=row(T(e)));
-  });
-  saveXls(b,fname(s.view=='key'?'-answer-key.xls':'-omr-sheet.xls'));
+  const btn=e.target;btn.disabled=true;say('');
+  try{saveFile(omrWorkbook(await pageImages(1985,2808)),fname(s.view=='key'?'-answer-key.xlsx':'-omr-sheet.xlsx'))}
+  catch(x){say('This browser could not create the Excel file.')}
+  btn.disabled=false;
 };
 $('#probtn').onclick=()=>upsell(isPro()?'Pro is active.':'');
 $('#pclose').onclick=()=>$('#pro').close();
@@ -548,13 +586,15 @@ function score(x){
   for(const q in x.a){if(key[q]==null)continue;const v=x.a[q];o[v==-1?'b':v==-2?'m':v==key[q]?'c':'w']++}
   o.marks=+(o.c*(+s.marks||s.n)/s.n).toFixed(2);return o;
 }
-const HEAD='<tr><th>#</th><th>Roll / Name</th><th>Set</th><th>Correct</th><th>Wrong</th><th>Blank</th><th>Multiple</th><th>Marks</th></tr>';
-const line=(x,i,id)=>{const o=score(x);return `<tr><td>${i+1}</td><td>${id}</td><td>${x.set}</td><td>${o.c}</td><td>${o.w}</td><td>${o.b}</td><td>${o.m}</td><td><b>${o.marks}</b></td></tr>`};
+const COLS=['Roll No','Name','Class','Section','Obtained Marks','Maximum Marks'],FIELDS=['roll','name','cls','sec'];
+const rowOf=x=>[...FIELDS.map(f=>x[f]),score(x).marks,+s.marks||s.n];
 function showResults(){
-  $('#sres').innerHTML=results.length?'<table>'+HEAD+results.map((x,i)=>line(x,i,`<input data-id="${i}" value="${esc(x.id)}">`)).join('')+'</table>'+results.map((x,i)=>`<details data-d="${i}"${x.open?' open':''}><summary>Check / correct sheet ${i+1}</summary><div class="body row">${Object.entries(x.a).map(([q,v])=>`<label>Q${+q+1}<select data-r="${i}" data-n="${q}">${[-1,...Array(s.opts).keys(),-2].map(o=>`<option value="${o}"${o==v?' selected':''}>${o==-1?'Blank':o==-2?'Multiple':L[o]}</option>`).join('')}</select></label>`).join('')}</div></details>`).join(''):'';
+  $('#sres').innerHTML=results.length?'<table><tr>'+COLS.map(c=>`<th>${c}</th>`).join('')+'</tr>'+
+  results.map((x,i)=>'<tr>'+FIELDS.map(f=>`<td><input data-id="${i}" data-f="${f}" aria-label="${f} ${i+1}" value="${esc(x[f])}"></td>`).join('')+rowOf(x).slice(4).map(v=>`<td>${v}</td>`).join('')+'</tr>').join('')+'</table>'+
+  results.map((x,i)=>{const o=score(x);return `<details data-d="${i}"${x.open?' open':''}><summary>Sheet ${i+1} (${esc(x.file)}), Set ${x.set}: ${o.c} correct, ${o.w} wrong, ${o.b} blank, ${o.m} multiple</summary><div class="body row">${Object.entries(x.a).map(([q,v])=>`<label>Q${+q+1}<select data-r="${i}" data-n="${q}">${[-1,...Array(s.opts).keys(),-2].map(k=>`<option value="${k}"${k==v?' selected':''}>${k==-1?'Blank':k==-2?'Multiple':L[k]}</option>`).join('')}</select></label>`).join('')}</div></details>`}).join(''):'';
   $$('[data-d]').forEach(e=>e.ontoggle=()=>results[e.dataset.d].open=e.open);
 }
-$('#sres').onchange=e=>{const d=e.target.dataset;if(d.id)results[d.id].id=e.target.value;else{results[d.r].a[d.n]=+e.target.value;showResults()}};
+$('#sres').onchange=e=>{const d=e.target.dataset;if(d.f)results[d.id][d.f]=e.target.value;else{results[d.r].a[d.n]=+e.target.value;showResults()}};
 $('#sfile').onchange=async e=>{
   const set=$('#sset').value,t=template((+$('#spage').value||1)-1),fails=[];
   if(!t)return say('That page number does not exist.');
@@ -562,14 +602,28 @@ $('#sfile').onchange=async e=>{
   for(const f of [...e.target.files]){
     if(!isPro()&&used()>=25){upsell('You have used all 25 free scans this month.');break}
     say('Checking '+f.name+'…');
-    try{const x=await readSheet(f,t);results.push({...x,set,id:/\d/.test(x.roll)?x.roll:f.name});memUse=used()+1;try{localStorage.setItem(mk(),memUse)}catch(z){}}
+    try{const x=await readSheet(f,t);results.push({...x,set,file:f.name,roll:/\d/.test(x.roll)?x.roll:'',name:'',cls:'',sec:''});memUse=used()+1;try{localStorage.setItem(mk(),memUse)}catch(z){}}
     catch(z){fails.push(f.name+': '+z.message)}
   }
   e.target.value='';say(fails.join('; '));quota();showResults();
 };
 $('#sxls').onclick=()=>{
   if(!isPro())return upsell('Excel export is a Pro feature.');
-  saveXls(HEAD+results.map((x,i)=>line(x,i,esc(x.id))).join(''),fname('-results.xls'));
+  if(!results.length)return say('Scan a sheet first.');
+  const cell=(v,c,r,st)=>typeof v=='number'?`<c r="${'ABCDEF'[c]}${r}" s="${st}"><v>${v}</v></c>`:`<c r="${'ABCDEF'[c]}${r}" s="${st}" t="inlineStr"><is><t>${esc(v)}</t></is></c>`;
+  const rows=[COLS,...results.map(rowOf)].map((row,i)=>`<row r="${i+1}">${row.map((v,c)=>cell(v,c,i+1,i?1:2)).join('')}</row>`).join('');
+  saveFile(xlsx('<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols>'+[14,30,10,10,18,18].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+`</cols><sheetData>${rows}</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0" footer="0"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>`),fname('-results.xlsx'));
+};
+$('#simg').onclick=()=>{
+  if(!results.length)return say('Scan a sheet first.');
+  const W=[210,380,120,120,235,235],rows=[COLS,...results.map(rowOf)],cv=document.createElement('canvas');
+  cv.width=1340;cv.height=110+rows.length*54+20;
+  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
+  g.fillStyle='#000';g.textAlign='center';g.textBaseline='middle';
+  g.font='700 34px sans-serif';g.fillText(`${s.inst} - ${s.title} (${s.subject})`,670,55,1300);
+  rows.forEach((row,i)=>{let x=20;g.font=(i?'':'700 ')+'24px sans-serif';
+    row.forEach((v,c)=>{g.strokeRect(x,100+i*54,W[c],54);g.fillText(String(v),x+W[c]/2,127+i*54,W[c]-12);x+=W[c]})});
+  cv.toBlob(b=>saveFile(b,fname('-results.png')));
 };
 $('#sprint').onclick=()=>{document.body.classList.add('pres');print()};
 addEventListener('afterprint',()=>document.body.classList.remove('pres'));
