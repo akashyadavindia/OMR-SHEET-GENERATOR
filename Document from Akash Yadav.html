@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>OMR Sheet and Answer Key Generator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font:14px/1.4 Inter,system-ui,"Segoe UI","Nirmala UI","Noto Sans Devanagari",sans-serif;background:#0F172A;color:#F1F5F9;height:100vh;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#1E293B;border-bottom:1px solid #334155}
+input,select,button{font:inherit;color:inherit;background:#0F172A;border:1px solid #475569;border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button.on,.primary{background:#2563EB;border-color:#2563EB;color:#fff}
+:focus-visible{outline:2px solid #60A5FA;outline-offset:1px}
+#title{flex:1;min-width:160px;font-weight:600}
+.app{flex:1;display:flex;min-height:0}
+aside{width:340px;flex:none;overflow:auto;background:#1E293B;padding:10px;border-right:1px solid #334155}
+.app.closed aside{display:none}
+main{flex:1;overflow:auto;padding:14px;min-width:0}
+details{border:1px solid #334155;border-radius:8px;margin-bottom:8px}
+summary{padding:10px;font-weight:600;cursor:pointer}
+.body{padding:0 10px 10px;display:grid;gap:8px}
+label{display:grid;gap:3px;color:#CBD5E1;font-size:13px}
+label.chk{display:flex;gap:8px;align-items:center}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+#key{max-height:300px;overflow:auto;font-variant-numeric:tabular-nums}
+.k{display:flex;gap:5px;align-items:center;padding:2px}.k b{width:30px;text-align:right}
+.k button{width:30px;height:30px;padding:0;border-radius:50%}
+.ad>div{margin:0 10px 10px;height:90px;border:1px dashed #64748B;display:grid;place-items:center;color:#94A3B8;font-size:12px}
+.zoom{display:flex;gap:6px;justify-content:center;margin-bottom:12px}
+#pages{width:210mm;margin:0 auto}
+.sheet{position:relative;width:210mm;height:297mm;padding:10mm;background:#fff;color:#000;margin-bottom:6mm;overflow:hidden;font-variant-numeric:tabular-nums}
+.in{position:relative;height:100%;padding:3mm 7mm 0}
+.mark{position:absolute;width:0;height:0;border:2.5mm solid #000}
+.tl{top:0;left:0}.tr{top:0;right:0}.bl{bottom:0;left:0}.br{bottom:0;right:0}
+.head{display:flex;align-items:center;gap:4mm;height:16mm;border-bottom:.5mm solid #000}
+.head img{max-height:14mm;max-width:30mm}
+.head div{flex:1;text-align:center;min-width:0}
+.head p{font-size:3mm}.head div{line-height:1.25}
+.head h1,.head h2,.head p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head h1{font-size:6mm}.head h2{font-size:4mm;font-weight:600}
+.meta>*{flex:none}.meta>:first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;justify-content:space-between;gap:3mm;height:8mm;align-items:center;font-size:3.2mm;white-space:nowrap;overflow:hidden}
+.student{display:flex;gap:5mm;height:47mm}
+.fields{flex:1;display:flex;flex-direction:column;gap:2mm;font-size:3mm;line-height:1.25;min-width:0}
+.frow{display:grid;gap:3mm;height:13mm}
+.field{border-bottom:.35mm dotted #000;min-width:0;overflow-wrap:anywhere}
+.field.sign{border:.3mm solid #000;padding:.5mm 1mm}
+.roll{text-align:center;white-space:nowrap;font-size:3mm}
+.cols{display:flex;gap:1mm;justify-content:center}
+.col{display:grid;gap:.2mm;justify-items:center}
+.box{width:4.5mm;height:5mm;border:.3mm solid #000}
+.b{display:inline-grid;place-items:center;width:4mm;height:4mm;border:.25mm solid #000;border-radius:50%;font-size:2.4mm;line-height:1;flex:none}
+.roll .b{width:3.5mm;height:3.5mm}
+.b.f{background:#000;color:#fff;box-shadow:inset 0 0 0 3mm #000}
+.qs{display:grid;border-top:.3mm solid #000;padding-top:2mm}
+.q{display:flex;align-items:center;justify-content:center;gap:1.4mm;height:5.2mm;font-size:3mm}
+.q b{width:6mm;text-align:right}
+.foot{position:absolute;bottom:0;left:8mm;right:8mm;text-align:center;font-size:2.8mm;color:#444}
+.wm{position:absolute;top:48%;left:0;right:0;text-align:center;transform:rotate(-35deg);font-size:16mm;font-weight:700;color:rgba(0,0,0,.08);pointer-events:none;overflow-wrap:anywhere}
+#msg{width:100%;color:#FCA5A5;font-size:13px}#msg:empty{display:none}#msg a{color:#93C5FD;margin:0 8px}#key,.qs{touch-action:manipulation}.key .qs .b{cursor:pointer}
+@media screen and (max-width:760px){body{height:100vh;height:100dvh}input,select{font-size:16px}.app{flex-direction:column}aside{width:100%;max-height:55%;border-bottom:2px solid #2563EB}}
+#gen{position:sticky;bottom:0;width:100%;padding:12px;font-weight:600}
+dialog{position:fixed;inset:0 auto 0 0;z-index:20;margin:0;width:340px;height:100%;overflow:auto;background:#1E293B;color:#F1F5F9;border:1px solid #475569;border-radius:12px}
+@media screen and (max-width:760px){dialog{inset:auto 0 0 0;width:100%;height:52dvh;border-radius:14px 14px 0 0;box-shadow:0 -6px 20px #0008}body:has(#start[open]) :is(header,.zoom){display:none}}
+dialog .body{padding:16px}
+@page{size:A4;margin:10mm}
+@media print{
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{display:block;height:auto;overflow:visible;background:#fff}
+header,aside,.zoom,.ad,dialog{display:none!important}
+.app,main{display:block;overflow:visible;padding:0;height:auto}
+#pages{width:190mm;zoom:1!important;margin:0}
+.sheet{width:190mm;height:276mm;padding:0;margin:0;overflow:visible;break-after:page;break-inside:avoid}
+.sheet:last-child{break-after:auto}
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px;background:#B91C1C;color:#fff">Buttons yahan kaam nahin karenge. Is file ko Chrome browser mein kholiye.</p></noscript>
+<header>
+<button id="menu" aria-label="Show or hide controls">☰</button>
+<input id="title" data-k="title" aria-label="Exam title">
+<button data-view="omr">OMR Sheet</button><button data-view="key">Answer Key</button>
+<button id="reset">Reset</button>
+<button id="csv">Key CSV</button><button id="txt">Key TXT</button>
+<button id="print" class="primary">Print</button>
+<button id="pdf" class="primary">Download PDF</button>
+<div id="msg" role="status"></div>
+</header>
+<div class="app">
+<aside>
+<details open><summary>Exam details</summary><div class="body">
+<label>Institute name<input data-k="inst"></label>
+<label>Institute address<input data-k="addr" maxlength="120"></label>
+<label>Exam title<input data-k="title"></label>
+<label>Subject<select class="sub"></select><input data-k="subject" placeholder="Type subject name" aria-label="Custom subject" maxlength="60"></label>
+<label>Date<input type="date" data-k="date"></label>
+<label>Duration<input data-k="duration"></label>
+<label>Maximum marks<input type="number" min="0" data-k="marks"></label>
+<label>Logo (under 1 MB)<input type="file" id="logo" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"></label>
+<button id="nologo">Remove logo</button>
+</div></details>
+<details open><summary>OMR structure</summary><div class="body">
+<label>Questions (10 to 200)<input type="number" min="10" max="200" data-k="n"></label>
+<label>Options per question<select data-k="opts"><option value="4">4 (A to D)</option><option value="5">5 (A to E)</option></select></label>
+<label>Columns<select data-k="cols"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+<label>Roll number digits<select data-k="digits"><option>4</option><option>6</option><option>8</option><option>10</option></select></label>
+<label>Sheet language<select data-k="lang"><option value="en">English</option><option value="hi">Hindi</option><option value="bi">Bilingual</option></select></label>
+<label class="chk"><input type="checkbox" data-k="name">Name</label>
+<label class="chk"><input type="checkbox" data-k="father">Father’s Name</label>
+<label class="chk"><input type="checkbox" data-k="cls">Class</label>
+<label class="chk"><input type="checkbox" data-k="sec">Section</label>
+<label class="chk"><input type="checkbox" data-k="roll">Roll number</label>
+<label class="chk"><input type="checkbox" data-k="batch">Batch</label>
+<label class="chk"><input type="checkbox" data-k="sign">Signature box</label>
+</div></details>
+<details><summary>Answer key builder</summary><div class="body">
+<div class="row"><button id="clear">Clear all</button><button id="rand">Random test fill</button></div>
+<small id="count"></small><div id="key"></div>
+</div></details>
+<details><summary>Branding and footer</summary><div class="body">
+<label class="chk"><input type="checkbox" data-k="footer">Show “Generated with Free OMR Tool”</label>
+<label class="chk"><input type="checkbox" data-k="pro">Pro mode preview</label>
+<label>Watermark text (Pro mode)<input data-k="wm" maxlength="30"></label>
+</div></details>
+<details class="ad"><summary>Advertisement slot 1</summary><div>Ad placeholder 300 × 90</div></details>
+<button id="gen" class="primary">Generate sheet</button>
+</aside>
+<main>
+<div class="zoom"><button data-zoom="fit">Fit</button><button data-zoom="0.75">75%</button><button data-zoom="1">100%</button></div>
+<div id="pages"></div>
+<details class="ad"><summary>Advertisement slot 2</summary><div>Ad placeholder, responsive banner</div></details>
+</main>
+</div>
+<dialog id="start" aria-labelledby="st"><form method="dialog" class="body">
+<h2 id="st" tabindex="-1" autofocus>Enter exam details</h2>
+<button type="button" id="later">✕ Close</button>
+<label>Institute name<input data-k="inst"></label>
+<label>Institute address<input data-k="addr" maxlength="120"></label>
+<label>Exam title<input data-k="title"></label>
+<label>Subject<select class="sub"></select><input data-k="subject" placeholder="Type subject name" aria-label="Custom subject" maxlength="60"></label>
+<label>Date<input data-k="date" type="date"></label>
+<label>Duration<input data-k="duration"></label>
+<label>Maximum marks<input data-k="marks" type="number" min="0"></label>
+<label>Questions (10 to 200)<input data-k="n" type="number" min="10" max="200"></label>
+<label>Sheet language<select data-k="lang"><option value="en">English</option><option value="hi">Hindi</option><option value="bi">Bilingual</option></select></label>
+<button type="button" id="deftext">Restore default text</button>
+<button class="primary">Generate sheet</button>
+</form></dialog>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const KEY='omr-gen-v1',L='ABCDE';
+const DEF={inst:'Your Institute Name',addr:'',title:'Unit Test 1',subject:'Mathematics',custom:false,date:'',duration:'60 minutes',marks:'50',logo:'',n:50,opts:4,cols:3,digits:6,lang:'en',name:true,father:true,cls:true,sec:true,roll:true,batch:true,sign:true,footer:true,pro:false,wm:'',ans:{},view:'omr',zoom:'fit'};
+let s;
+try{s={...DEF,...JSON.parse(localStorage.getItem(KEY))}}catch(e){s={...DEF}}
+s.ans={...s.ans};
+const clamp=v=>Math.min(200,Math.max(10,Math.round(v)||50));
+function clean(){
+  s.n=clamp(s.n);
+  for(const [k,ok] of [['opts',[4,5]],['cols',[1,2,3,4]],['digits',[4,6,8,10]],['lang',['en','hi','bi']],['view',['omr','key']],['zoom',['fit','0.75','1']]])if(!ok.includes(s[k]))s[k]=DEF[k];
+  if(!String(s.logo).startsWith('data:image/'))s.logo='';
+}
+clean();
+const say=t=>$('#msg').textContent=t;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ans=i=>s.ans[i]<s.opts?L[s.ans[i]]:'';
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(s))}
+  catch(e){
+    try{localStorage.setItem(KEY,JSON.stringify({...s,logo:''}));say(s.logo?'Storage is full: your settings are saved, but the logo is not. Use a smaller logo.':'')}
+    catch(x){say('This browser is blocking storage, so changes will be lost when you close the page.')}
+  }
+}
+const dmy=d=>d?d.split('-').reverse().join('/'):'________';
+
+const WORDS={name:['Student Name','विद्यार्थी का नाम','Name'],father:["Father's Name",'पिता का नाम'],cls:['Class','कक्षा'],sec:['Section','वर्ग'],batch:['Batch','बैच'],sign:['Signature','हस्ताक्षर'],roll:['Roll No.','अनुक्रमांक'],
+  help:['Fill one circle completely with a blue or black ball pen.','नीले या काले बॉल पेन से एक गोला पूरा भरें।']};
+const word=k=>{const [en,hi,short]=WORDS[k];return s.lang=='en'?en:s.lang=='hi'?hi:hi+' / '+(short||en)};
+const rowsOn=()=>[[['name',1],['father',1]],[['cls',1],['sec',1],['batch',1.4],['sign',1.8]]].map(row=>row.filter(([k])=>s[k])).filter(row=>row.length);
+function sheets(){
+  const pages=[],sh0=s.roll?47:rowsOn().length*15+9;let q=0,p=0;
+  while(q<s.n){
+    const cap=p?48:Math.floor((243-sh0-(s.addr?2:0))/5.2),rows=Math.min(cap,Math.ceil((s.n-q)/s.cols));
+    let cols='';
+    for(let c=0;c<s.cols;c++){
+      let h='';
+      for(let r=0;r<rows&&q<s.n;r++,q++){
+        h+=`<div class="q"><b>${q+1}</b>`;
+        for(let o=0;o<s.opts;o++)h+=`<span class="b${s.view=='key'&&s.ans[q]===o?' f':''}">${L[o]}</span>`;
+        h+='</div>';
+      }
+      cols+=`<div>${h}</div>`;
+    }
+    pages.push(cols);p++;
+  }
+  const fields=rowsOn().map(row=>`<div class="frow" style="grid-template-columns:${row.map(([,w])=>`minmax(0,${w}fr)`).join(' ')}">${row.map(([k])=>`<div class="field ${k}">${word(k)}</div>`).join('')}</div>`).join('');
+  let roll='';
+  if(s.roll){
+    const col='<div class="col"><span class="box"></span>'+[...'0123456789'].map(d=>`<span class="b">${d}</span>`).join('')+'</div>';
+    roll=`<div class="roll">${word('roll')}<div class="cols">${col.repeat(s.digits)}</div></div>`;
+  }
+  return pages.map((cols,i)=>`<section class="sheet"><div class="in">
+<i class="mark tl"></i><i class="mark tr"></i><i class="mark bl"></i><i class="mark br"></i>
+${s.pro&&s.wm?`<div class="wm">${esc(s.wm)}</div>`:''}
+${i?`<div class="meta"><b>${esc(s.title)}${s.view=='key'?' (Answer Key)':''}</b><span>${s.name||s.roll?word(s.name?'name':'roll')+': ______________':''}</span><span>Page ${i+1} of ${pages.length}</span></div>`:
+`<div class="head"${s.addr?' style="height:18mm"':''}>${s.logo?`<img src="${esc(s.logo)}" alt="Logo">`:''}<div><h1>${esc(s.inst)}</h1>${s.addr?`<p>${esc(s.addr)}</p>`:''}<h2>${esc(s.title)}${s.view=='key'?' (Answer Key)':''}</h2></div></div>
+<div class="meta"><span>Subject: <b>${esc(s.subject)}</b></span><span>Date: ${dmy(s.date)}</span><span>Duration: ${esc(s.duration)}</span><span>Max marks: ${esc(s.marks)}</span></div>
+<div class="student" style="height:${sh0}mm"><div class="fields">${fields}<span>${word('help')}</span></div>${roll}</div>`}
+<div class="qs" style="grid-template-columns:repeat(${s.cols},1fr)">${cols}</div>
+${!s.pro&&s.footer?'<div class="foot">Generated with Free OMR Tool</div>':''}
+</div></section>`).join('');
+}
+
+function zoom(){
+  const z=s.zoom=='fit'?Math.min(1,($('main').clientWidth-28)/794):+s.zoom;
+  $('#pages').style.zoom=z;
+  $$('[data-zoom]').forEach(b=>b.classList.toggle('on',b.dataset.zoom==s.zoom));
+}
+function keyGrid(){
+  let h='';
+  for(let i=0;i<s.n;i++){
+    h+=`<div class="k"><b>${i+1}</b>`;
+    for(let o=0;o<s.opts;o++)h+=`<button data-q="${i}" data-o="${o}" class="${s.ans[i]===o?'on':''}" aria-pressed="${s.ans[i]===o}" aria-label="Question ${i+1} option ${L[o]}">${L[o]}</button>`;
+    h+='</div>';
+  }
+  $('#key').innerHTML=h;
+}
+function render(keep=true){
+  $('#pages').innerHTML=sheets();
+  let c=0;for(let i=0;i<s.n;i++)if(ans(i))c++;
+  $('#count').textContent=`${c} of ${s.n} marked. Tap a marked option again to leave it blank.`;
+  $$('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view==s.view));
+  $('#pages').classList.toggle('key',s.view=='key');$('[data-k=footer]').disabled=s.pro;
+  zoom();if(keep)save();
+}
+const SUBS='Hindi,English,Mathematics,Science,Social Science,Sanskrit,Urdu,Computer,General Knowledge,Environmental Studies,Moral Science,Drawing,Physics,Chemistry,Biology,History,Geography,Civics,Political Science,Economics,Accountancy,Business Studies,Sociology,Psychology,Philosophy,Home Science,Physical Education,Agriculture,Reasoning'.split(',');
+$$('.sub').forEach(sel=>{
+  sel.innerHTML=SUBS.map(x=>`<option>${x}</option>`).join('')+'<option value="__c">Custom (type your own)</option>';
+  sel.onchange=()=>{s.custom=sel.value=='__c';s.subject=s.custom?'':sel.value;sync();render();if(s.custom)sel.nextElementSibling.focus()};
+});
+function sync(skip){
+  const own=s.custom||!SUBS.includes(s.subject);
+  $$('.sub').forEach(sel=>{sel.value=own?'__c':s.subject;sel.nextElementSibling.hidden=!own});
+  $$('[data-k]').forEach(e=>{if(e===skip)return;const v=s[e.dataset.k];e.type=='checkbox'?e.checked=v:e.value=v});
+}
+function all(){sync();keyGrid();render()}
+
+$$('[data-k]').forEach(e=>{
+  const k=e.dataset.k,num=['n','opts','cols','digits'].includes(k);
+  e.addEventListener(num||e.type=='checkbox'?'change':'input',()=>{
+    let v=e.type=='checkbox'?e.checked:e.value;
+    if(num)v=+v;
+    if(k=='n')v=clamp(v);
+    s[k]=v;if(k=='wm'&&v)s.pro=true;sync(k=='n'?null:e);
+    if(k=='n'||k=='opts')keyGrid();
+    render();
+  });
+});
+$('#key').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const q=+b.dataset.q,o=+b.dataset.o;
+  s.ans[q]===o?delete s.ans[q]:s.ans[q]=o;
+  [...b.parentNode.querySelectorAll('button')].forEach(x=>{const on=s.ans[q]===+x.dataset.o;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
+  render();
+};
+$$('[data-view]').forEach(b=>b.onclick=()=>{
+  s.view=b.dataset.view;say('');render();
+  if(s.view=='key'&&![...Array(s.n).keys()].some(i=>ans(i))){
+    if($('#start').open)$('#start').close();
+    drawer(false);const d=$('#key').closest('details');d.open=true;d.scrollIntoView();
+    say('No answers marked yet. Mark them in Answer key builder, or tap the bubbles on the sheet.');
+  }
+});
+$('#pages').onclick=e=>{
+  const b=e.target.closest('.qs .b');if(!b||s.view!='key')return;
+  const row=b.parentNode,q=row.querySelector('b').textContent-1,o=[...row.querySelectorAll('.b')].indexOf(b);
+  s.ans[q]===o?delete s.ans[q]:s.ans[q]=o;say('');keyGrid();render();
+};
+$$('[data-zoom]').forEach(b=>b.onclick=()=>{s.zoom=b.dataset.zoom;zoom();save()});
+const drawer=shut=>{$('.app').classList.toggle('closed',shut);$('#menu').setAttribute('aria-expanded',!shut);zoom()};
+$('#menu').onclick=()=>drawer(!$('.app').classList.contains('closed'));
+onresize=zoom;
+$('#clear').onclick=()=>{s.ans={};keyGrid();render()};
+$('#rand').onclick=()=>{for(let i=0;i<s.n;i++)s.ans[i]=Math.random()*s.opts|0;keyGrid();render()};
+let armed;
+$('#reset').onclick=e=>{
+  const b=e.target;
+  if(!armed){b.textContent='Click again to reset';armed=setTimeout(()=>{armed=0;b.textContent='Reset'},3000);return}
+  clearTimeout(armed);armed=0;b.textContent='Reset';
+  try{localStorage.removeItem(KEY)}catch(x){}
+  s={...DEF,ans:{}};job++;$('#logo').value='';say('');sync();keyGrid();render(false);
+  drawer(matchMedia('(max-width:760px)').matches);$('#start').show();
+};
+let job=0;
+$('#logo').onchange=e=>{
+  const input=e.target,f=input.files[0],id=++job;if(!f)return;
+  const fail=t=>{say(t);input.value=''};
+  say('');
+  if(!/^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(f.type))return fail('Choose a PNG, JPG, GIF, WebP or SVG image.');
+  if(f.size>1048576)return fail('That image is over 1 MB. Choose a smaller file.');
+  const rd=new FileReader();
+  rd.onerror=()=>fail('That file could not be read. Try another image.');
+  rd.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{if(id==job){s.logo=rd.result;render()}};
+    img.onerror=()=>fail('That file is not a valid image.');
+    img.src=rd.result;
+  };
+  rd.readAsDataURL(f);
+};
+$('#nologo').onclick=()=>{job++;s.logo='';$('#logo').value='';say('');render()};
+let printed=false;
+addEventListener('beforeprint',()=>printed=true);
+$('#print').onclick=()=>{
+  printed=false;say('');
+  try{print()}catch(x){}
+  setTimeout(()=>{if(!printed)say('Print does not work in this app. Open the file in Chrome, or use Download PDF.')},800);
+};
+let lastUrl;
+function saveFile(blob,name){
+  if(lastUrl)URL.revokeObjectURL(lastUrl);
+  lastUrl=URL.createObjectURL(blob);
+  const link=()=>{const a=document.createElement('a');a.href=lastUrl;a.download=name;return a};
+  const a=link();document.body.append(a);a.click();a.remove();
+  say(name+' is ready. Not downloaded?');
+  const again=link();again.textContent='Tap to save';$('#msg').append(again);
+  const file=window.File&&new File([blob],name,{type:blob.type});
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    const sh=document.createElement('button');sh.textContent='Share / Save';
+    sh.onclick=()=>navigator.share({files:[file]}).catch(()=>{});$('#msg').append(sh);
+  }
+}
+function download(ext,type,text){
+  saveFile(new Blob(['\ufeff'+text],{type}),(s.title.replace(/[\\/:*?"<>|]+/g,'-').trim()||'exam')+'-answer-key.'+ext);
+}
+function buildPdf(jpgs,W,H){
+  const parts=[],off=[];let len=0;
+  const put=x=>{parts.push(x);len+=x.length};
+  const obj=(n,dict,data)=>{off[n]=len;put(`${n} 0 obj\n${dict}\n`);if(data){put('stream\n');put(data);put('\nendstream\n')}put('endobj\n')};
+  put('%PDF-1.4\n');
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+  obj(2,`<</Type/Pages/Count ${jpgs.length}/Kids[${jpgs.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`);
+  jpgs.forEach((j,i)=>{
+    const n=3+i*3,c='q 595.28 0 0 841.89 0 0 cm /I Do Q';
+    obj(n,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`);
+    obj(n+1,`<</Length ${c.length}>>`,c);
+    obj(n+2,`<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>`,j);
+  });
+  const x=len;
+  put(`xref\n0 ${off.length}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join(''));
+  put(`trailer\n<</Size ${off.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+function drawSheet(sheet,W,H){
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const g=cv.getContext('2d'),o=sheet.getBoundingClientRect(),k=W/o.width;
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.scale(k,k);g.translate(-o.left,-o.top);
+  for(const el of sheet.querySelectorAll('*')){
+    const c=getComputedStyle(el),b=el.getBoundingClientRect();
+    g.fillStyle=g.strokeStyle='#000';g.setLineDash([]);
+    if(el.matches('.mark'))g.fillRect(b.left,b.top,b.width,b.height);
+    else if(el.matches('.b')){g.lineWidth=1;g.beginPath();g.arc(b.left+b.width/2,b.top+b.height/2,b.width/2-.5,0,7);el.matches('.f')?g.fill():g.stroke()}
+    else if(el.tagName=='IMG')g.drawImage(el,b.left,b.top,b.width,b.height);
+    else for(const [side,x1,y1,x2,y2] of [['Top',b.left,b.top,b.right,b.top],['Bottom',b.left,b.bottom,b.right,b.bottom],['Left',b.left,b.top,b.left,b.bottom],['Right',b.right,b.top,b.right,b.bottom]]){
+      const w=parseFloat(c[`border${side}Width`]),style=c[`border${side}Style`];
+      if(!w||style=='none')continue;
+      g.lineWidth=w;g.setLineDash(style=='dotted'?[w,w*1.5]:[]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+    }
+  }
+  const walk=document.createTreeWalker(sheet,NodeFilter.SHOW_TEXT),range=document.createRange();
+  for(let n;n=walk.nextNode();){
+    const el=n.parentElement;if(el.closest('.wm'))continue;
+    const c=getComputedStyle(el),cut=el.closest('.head h1,.head h2,.head p,.meta>:first-child');
+    const max=cut?cut.getBoundingClientRect().right:Infinity;
+    g.font=`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;g.fillStyle=el.matches('.b.f')?'#fff':c.color;g.textBaseline='middle';
+    for(const m of n.data.matchAll(/\S+/g)){
+      range.setStart(n,m.index);range.setEnd(n,m.index+m[0].length);
+      const b=range.getBoundingClientRect();let t=m[0];
+      if(b.left>=max)break;
+      if(b.right>max+1){while(t&&b.left+g.measureText(t+'…').width>max)t=t.slice(0,-1);t+='…'}
+      g.fillText(t,b.left,b.top+b.height/2,b.width);
+    }
+  }
+  const wm=sheet.querySelector('.wm');
+  if(wm){g.translate(o.left+o.width/2,o.top+o.height/2);g.rotate(-35*Math.PI/180);g.font='700 60px sans-serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.08)';g.fillText(wm.textContent,0,0,700)}
+  return cv;
+}
+$('#pdf').onclick=async e=>{
+  const btn=e.target,W=1985,H=2808,stage=document.createElement('div');btn.disabled=true;say('');
+  const name=(s.title.replace(/[\\/:*?"<>|]+/g,'-').trim()||'exam')+(s.view=='key'?'-answer-key':'-omr-sheet')+'.pdf';
+  stage.style.cssText='position:fixed;left:-10000px;top:0;width:210mm';document.body.append(stage);
+  try{
+    const jpgs=[];
+    for(const sheet of $$('#pages .sheet')){
+      const copy=sheet.cloneNode(true);stage.replaceChildren(copy);
+      await Promise.all([...copy.querySelectorAll('img')].map(i=>i.decode()));
+      await document.fonts.ready;
+      jpgs.push(Uint8Array.from(atob(drawSheet(copy,W,H).toDataURL('image/jpeg',.92).split(',')[1]),c=>c.charCodeAt(0)));
+    }
+    saveFile(buildPdf(jpgs,W,H),name);
+  }catch(x){say('This browser could not create the PDF. Use Print and choose “Save as PDF”.')}
+  stage.remove();btn.disabled=false;
+};
+const list=()=>Array.from({length:s.n},(_,i)=>[i+1,ans(i)]);
+const cell=v=>`"${String(v).replace(/"/g,'""')}"`;
+$('#csv').onclick=()=>download('csv','text/csv','Question,Answer\r\n'+list().map(r=>r.map(cell).join(',')).join('\r\n'));
+$('#txt').onclick=()=>download('txt','text/plain',`${s.inst}\r\n${s.title} (${s.subject})\r\nAnswer Key\r\n\r\n`+list().map(([q,a])=>`${q}. ${a||'-'}`).join('\r\n'));
+all();
+drawer(matchMedia('(max-width:760px)').matches);
+$$('#start input').forEach(i=>i.onfocus=()=>i.select());
+$$('[data-k=n]').forEach(e=>e.addEventListener('input',()=>{const v=+e.value;if(v>=10&&v<=200){s.n=Math.round(v);sync(e);keyGrid();render()}}));
+$('#deftext').onclick=()=>{for(const k of ['inst','addr','title','subject','custom','date','duration','marks'])s[k]=DEF[k];sync();render()};
+$('#gen').onclick=()=>{
+  if($('#start').open)$('#start').close();
+  s.view='omr';render();
+  if(matchMedia('(max-width:760px)').matches)drawer(true);
+  $('main').scrollTo(0,0);
+  say(`Sheet ready: ${s.n} questions, ${$$('#pages .sheet').length} page(s).`);
+};
+$('#later').onclick=()=>{$('#start').close();zoom()};
+$('#start').show();
+$('#start form').addEventListener('submit',()=>setTimeout(zoom));
+</script>
+</body>
+</html>
